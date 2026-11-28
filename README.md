@@ -1,10 +1,13 @@
 # 📚 BookScope – Book Data Scraping & Intelligence Dashboard
 
+[![Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/)
+[![GitHub Actions CI](https://github.com/dishasatam/CodeAlpha_BookScope/actions/workflows/ci.yml/badge.svg)](https://github.com/dishasatam/CodeAlpha_BookScope/actions)
 [![Python Version](https://img.shields.io/badge/Python-3.14%2B-blue.svg)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![Parsing](https://img.shields.io/badge/Parsing-BeautifulSoup4-4B8BBE.svg)](https://www.crummy.com/software/BeautifulSoup/)
 [![Database](https://img.shields.io/badge/Database-SQLite3-003B57.svg)](https://www.sqlite.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+> 🚀 **Live Interactive Dashboard:** **[https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/](https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/)**
 
 An end-to-end web scraping, data engineering, and interactive business intelligence dashboard built for the **CodeAlpha Data Analytics Internship (Task 1: Web Scraping)**.
 
