@@ -31,10 +31,17 @@ wheels/
 .installed.cfg
 *.egg
 
-# Streamlit config / cache
-.streamlit/
+# Streamlit secrets / cache
+.streamlit/secrets.toml
 *.log
 
+
+# Agent and IDE skills
+.agents/
+.claude/
+.gemini/
+
 # OS generated files
+
 .DS_Store
 Thumbs.db
