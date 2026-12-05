@@ -7,7 +7,8 @@
 [![Parsing](https://img.shields.io/badge/Parsing-BeautifulSoup4-4B8BBE.svg)](https://www.crummy.com/software/BeautifulSoup/)
 [![Database](https://img.shields.io/badge/Database-SQLite3-003B57.svg)](https://www.sqlite.org/)
 
-> 🚀 **Live Interactive Dashboard:** **[https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/](https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/)**
+> 🚀 **Live Interactive Scraper & Dashboard (Streamlit Cloud):** **[https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/](https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/)**
+> 📊 **Interactive Market Intelligence Report (GitHub Pages):** **[https://dishasatam.github.io/CodeAlpha_BookScope/](https://dishasatam.github.io/CodeAlpha_BookScope/)**
 
 An end-to-end web scraping, data engineering, and interactive business intelligence dashboard built for the **CodeAlpha Data Analytics Internship (Task 1: Web Scraping)**.
 
