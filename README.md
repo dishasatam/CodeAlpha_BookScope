@@ -87,7 +87,7 @@ BookScope solves this by providing:
 | **Relational Database**| SQLite3 | Persistent storage, B-Tree indexing, idempotent upsert |
 | **Dashboard UI** | Streamlit 1.67+ | Responsive multi-view analytics web application |
 | **Visualizations** | Plotly 7.2+ | Interactive charts (bars, histograms, donuts) |
-| **Unit Testing** | Unittest | 38 automated unit & integration test cases |
+| **Unit Testing** | Unittest + AppTest | 44 automated unit, UI, & integration test cases |
 
 ---
 
@@ -283,33 +283,32 @@ The cleaned dataset consists of the following standardized fields:
 The **BookScope** dashboard provides five specialized modules:
 
 1. **📊 Executive Overview & KPIs:**
-   - 4 KPI metric cards displaying Total Books, Total Categories, Average Price (£), and Average Rating.
+   - 4 KPI metric cards displaying Total Books, Total Categories, Average Price (£), Average Rating, and In-Stock availability.
+   - Last dataset scraping timestamp in the hero header and sidebar.
    - Interactive horizontal bar chart ranking top categories by volume.
    - Star rating distribution donut chart.
-   - Quick-reference tables for top 3 most expensive and top 3 most affordable books.
+   - Quick-reference tables for top 5 most expensive and top 5 most affordable books.
 
 2. **🔍 Book Explorer:**
    - Substring search bar across book titles.
-   - Multi-select genre filter.
-   - Multi-select star ratings filter.
-   - Price slider (£).
-   - In-stock inventory checkbox.
+   - Multi-select genre filter & star ratings filter.
+   - Price slider (£) and availability segmented filter (`All` / `In Stock` / `Out of Stock`).
    - Interactive data table with formatted currency and links.
    - Deep inspection card displaying cover art, UPC, synopsis, and stock units.
 
 3. **📈 Visual Analytics:**
    - Category-wise book count and average price charts.
+   - Price distribution across top categories (Box Plot).
    - Price distribution histogram with box plot overlay.
-   - Star rating breakdown bar chart.
+   - Star rating breakdown and average price by rating charts.
    - Stock availability donut chart.
-   - Top 10 most expensive and affordable book rankings.
+   - Top 10 most expensive/affordable rankings and Low-Rated Books (1–2 Stars) analysis.
 
 4. **⚡ Scraping Control Center:**
-   - Configurable scrape scope: Quick Test (1 page), Sample (3 pages), Medium (5 pages), or Full Catalogue (50 pages).
-   - Detail page enrichment toggle.
-   - Request interval delay slider (0.1s to 1.5s).
-   - Real-time progress bar and live counters.
-   - Concurrency guard preventing multiple concurrent runs.
+   - Configurable scrape scope: Quick Test (1 page), Sample (3 pages), Medium (5 pages), Extended (10 pages), or Complete Catalogue (50 pages).
+   - Detail page enrichment toggle and polite request delay slider (0.05s to 1.5s).
+   - Real-time progress bar with Successful & Failed record counters.
+   - Concurrency guard preventing duplicate concurrent runs.
 
 5. **💾 Dataset Management & Exports:**
    - Interactive preview of processed dataset with one-click CSV download.
@@ -339,7 +338,8 @@ tests/
 ├── test_pagination.py     # 4 tests: page-1 next link, middle page, terminal page, missing pager
 ├── test_cleaning.py       # 6 tests: price stripping, text unescape, category title, validators
 ├── test_database.py       # 5 tests: schema migration, idempotent upsert, queries, CSV export
-├── test_analysis.py       # 7 tests: KPI calculations, distributions, multi-criteria filtering
+├── test_analysis.py       # 8 tests: KPI calculations, distributions, multi-criteria filtering
+├── test_app.py            # 5 tests: Streamlit AppTest UI & filter verification across all 5 views
 └── test_e2e_pipeline.py   # 11 tests: live HTTP connection, end-to-end integration integrity
 ```
 
@@ -349,7 +349,7 @@ python -m unittest discover tests
 ```
 **Test Results:**
 ```text
-Ran 38 tests in 4.472s
+Ran 44 tests in 10.450s
 OK (All tests passed with 0 errors and 0 failures)
 ```
 

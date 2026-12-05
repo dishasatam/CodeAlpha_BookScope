@@ -132,7 +132,23 @@ class DatabaseManager:
                 df[col] = None
 
         if "in_stock" in df.columns:
-            df["in_stock"] = df["in_stock"].apply(lambda x: 1 if bool(x) else 0)
+            df["in_stock"] = df["in_stock"].apply(lambda x: 1 if (pd.notna(x) and bool(x)) else 0)
+
+        # Coerce integer columns cleanly so NaNs become None instead of float('nan')
+        for int_col in ("star_rating", "stock_quantity"):
+            df[int_col] = pd.to_numeric(df[int_col], errors="coerce").apply(
+                lambda x: int(x) if pd.notna(x) else None
+            )
+
+        df["price"] = pd.to_numeric(df["price"], errors="coerce")
+        df = df.dropna(subset=["title", "product_url", "price"])
+
+        # Replace any remaining NaN/NaT with Python None for clean SQLite NULL storage
+        clean_subset = df[expected_cols].astype(object).where(pd.notnull(df[expected_cols]), None)
+        records = clean_subset.to_dict(orient="records")
+
+        if not records:
+            return 0
 
         insert_sql = """
         INSERT INTO books (
@@ -159,10 +175,9 @@ class DatabaseManager:
             upc=excluded.upc,
             price_raw=excluded.price_raw,
             star_rating_raw=excluded.star_rating_raw,
+            source_url=excluded.source_url,
             scraped_at=excluded.scraped_at;
         """
-
-        records = df[expected_cols].to_dict(orient="records")
 
         conn = self.get_connection()
         try:
@@ -209,9 +224,28 @@ class DatabaseManager:
         try:
             query = "SELECT * FROM books ORDER BY id ASC"
             df = pd.read_sql_query(query, conn)
-            if not df.empty and "in_stock" in df.columns:
-                df["in_stock"] = df["in_stock"].astype(bool)
+            if not df.empty:
+                if "in_stock" in df.columns:
+                    df["in_stock"] = df["in_stock"].fillna(0).astype(bool)
+                if "price" in df.columns:
+                    df["price"] = pd.to_numeric(df["price"], errors="coerce")
+                if "star_rating" in df.columns:
+                    df["star_rating"] = pd.to_numeric(df["star_rating"], errors="coerce")
+                if "stock_quantity" in df.columns:
+                    df["stock_quantity"] = pd.to_numeric(df["stock_quantity"], errors="coerce")
             return df
+        finally:
+            if self._memory_conn is None:
+                conn.close()
+
+    def get_scraping_runs(self, limit: int = 50) -> pd.DataFrame:
+        """
+        Retrieves recent scraping runs from the audit table as a Pandas DataFrame.
+        """
+        conn = self.get_connection()
+        try:
+            query = "SELECT * FROM scraping_runs ORDER BY id DESC LIMIT ?"
+            return pd.read_sql_query(query, conn, params=(limit,))
         finally:
             if self._memory_conn is None:
                 conn.close()
@@ -278,4 +312,3 @@ class DatabaseManager:
             except Exception:
                 pass
             self._memory_conn = None
-

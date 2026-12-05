@@ -1,9 +1,12 @@
 {
-  "pages_scraped": 1,
+  "pages_scraped": 10,
   "total_pages_discovered": 50,
-  "total_books_scraped": 20,
+  "total_books_scraped": 200,
+  "successful_records": 200,
   "failed_pages_count": 0,
   "failed_pages": [],
-  "elapsed_seconds": 10.16,
+  "failed_details_count": 0,
+  "failed_records": 0,
+  "elapsed_seconds": 72.5,
   "fetch_details": true
 }

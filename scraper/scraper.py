@@ -18,7 +18,7 @@ from scraper.pagination import extract_pagination_info
 logger = logging.getLogger("BookScope.Scraper")
 
 BASE_URL = "https://books.toscrape.com/"
-DEFAULT_USER_AGENT = "BookScope-DataAnalytics/1.0 (+https://github.com/CodeAlpha/BookScope)"
+DEFAULT_USER_AGENT = "BookScope-DataAnalytics/1.0 (+https://github.com/dishasatam/CodeAlpha_BookScope)"
 
 
 class BookScraper:
@@ -30,7 +30,7 @@ class BookScraper:
     def __init__(
         self,
         base_url: str = BASE_URL,
-        delay_seconds: float = 0.3,
+        delay_seconds: float = 0.2,
         timeout: int = 10,
         max_retries: int = 3,
         user_agent: str = DEFAULT_USER_AGENT
@@ -82,7 +82,8 @@ class BookScraper:
     def scrape_page(
         self,
         page_url: str,
-        fetch_details: bool = False
+        fetch_details: bool = False,
+        detail_progress_callback: Optional[Callable[[int, int, str], None]] = None
     ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
         """
         Scrapes all books listed on a single catalogue page and extracts pagination metadata.
@@ -91,6 +92,7 @@ class BookScraper:
             page_url: The URL of the catalogue page to scrape.
             fetch_details: If True, visits each book's individual page to retrieve
                            category, description, exact stock, and UPC.
+            detail_progress_callback: Optional callback func(book_idx, total_on_page, title).
 
         Returns:
             Tuple of (books_list, pagination_info_dict)
@@ -99,22 +101,31 @@ class BookScraper:
         html = self.fetch_url(page_url)
         if not html:
             logger.warning(f"Empty or unreachable page: {page_url}")
-            return [], {}
+            return [], {"failed_details_count": 0}
 
         books = parse_catalogue_page(html, page_url)
         pagination_info = extract_pagination_info(html, page_url)
+        failed_details = 0
         logger.info(f"Found {len(books)} books on {page_url}")
 
         if fetch_details:
+            total_on_page = len(books)
             for idx, book in enumerate(books, start=1):
                 product_url = book.get("product_url")
                 if product_url:
-                    logger.debug(f"Fetching details ({idx}/{len(books)}): {book.get('title')}")
+                    logger.debug(f"Fetching details ({idx}/{total_on_page}): {book.get('title')}")
+                    if detail_progress_callback and (idx == 1 or idx % 5 == 0 or idx == total_on_page):
+                        detail_progress_callback(idx, total_on_page, book.get("title") or "Book")
                     detail_html = self.fetch_url(product_url)
                     if detail_html:
                         details = parse_detail_page(detail_html, product_url)
                         book.update(details)
+                    else:
+                        failed_details += 1
+                else:
+                    failed_details += 1
 
+        pagination_info["failed_details_count"] = failed_details
         return books, pagination_info
 
     def scrape_catalogue(
@@ -140,22 +151,39 @@ class BookScraper:
         pages_processed = 0
         discovered_total_pages = 1
         failed_pages = []
+        failed_details_total = 0
 
         logger.info(f"Starting catalogue scrape (max_pages={max_pages}, fetch_details={fetch_details})")
 
         while current_url:
             pages_processed += 1
+            target_total = max_pages or discovered_total_pages
             if progress_callback:
                 progress_callback(
                     pages_processed,
-                    discovered_total_pages,
+                    target_total,
                     len(all_books),
-                    f"Scraping page {pages_processed}..."
+                    f"Scraping catalogue page {pages_processed}..."
                 )
 
-            page_books, pagination_info = self.scrape_page(current_url, fetch_details=fetch_details)
+            def _on_detail(idx: int, total_on_page: int, title: str) -> None:
+                if progress_callback:
+                    progress_callback(
+                        pages_processed,
+                        max_pages or discovered_total_pages,
+                        len(all_books) + idx,
+                        f"Page {pages_processed}: fetching details ({idx}/{total_on_page}) - {title[:38]}"
+                    )
+
+            page_books, pagination_info = self.scrape_page(
+                current_url,
+                fetch_details=fetch_details,
+                detail_progress_callback=_on_detail if fetch_details else None,
+            )
             if not page_books:
                 failed_pages.append(current_url)
+            else:
+                failed_details_total += pagination_info.get("failed_details_count", 0)
 
             all_books.extend(page_books)
 
@@ -176,8 +204,11 @@ class BookScraper:
             "pages_scraped": pages_processed,
             "total_pages_discovered": discovered_total_pages,
             "total_books_scraped": len(all_books),
+            "successful_records": len(all_books),
             "failed_pages_count": len(failed_pages),
             "failed_pages": failed_pages,
+            "failed_details_count": failed_details_total,
+            "failed_records": len(failed_pages) + failed_details_total,
             "elapsed_seconds": elapsed_time,
             "fetch_details": fetch_details,
         }
@@ -185,7 +216,7 @@ class BookScraper:
         if progress_callback:
             progress_callback(
                 pages_processed,
-                discovered_total_pages,
+                max_pages or discovered_total_pages,
                 len(all_books),
                 f"Scraping complete: {len(all_books)} books collected across {pages_processed} pages."
             )
@@ -208,3 +239,7 @@ class BookScraper:
         books, _ = self.scrape_page(target_url, fetch_details=fetch_details)
         return books
 
+    def close(self) -> None:
+        """Closes the underlying HTTP session."""
+        if self.session:
+            self.session.close()

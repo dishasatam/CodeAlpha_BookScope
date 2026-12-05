@@ -6,7 +6,6 @@ price analytics, and multi-criteria filtering on scraped book data.
 
 from typing import Dict, Any, List, Optional
 import pandas as pd
-import numpy as np
 
 
 class BookAnalyzer:
@@ -37,9 +36,16 @@ class BookAnalyzer:
 
         price_series = pd.to_numeric(self.df["price"], errors="coerce").dropna()
         rating_series = pd.to_numeric(self.df["star_rating"], errors="coerce").dropna()
-        stock_series = pd.to_numeric(self.df.get("stock_quantity", pd.Series([])), errors="coerce").dropna()
 
-        in_stock_mask = self.df.get("in_stock", pd.Series([True] * len(self.df)))
+        if "stock_quantity" in self.df.columns:
+            stock_series = pd.to_numeric(self.df["stock_quantity"], errors="coerce").dropna()
+        else:
+            stock_series = pd.Series(dtype=float)
+
+        if "in_stock" in self.df.columns:
+            in_stock_mask = self.df["in_stock"].fillna(False).astype(bool)
+        else:
+            in_stock_mask = pd.Series([True] * len(self.df), index=self.df.index)
 
         return {
             "total_books": int(len(self.df)),
@@ -48,8 +54,8 @@ class BookAnalyzer:
             "min_price": round(float(price_series.min()), 2) if not price_series.empty else 0.0,
             "max_price": round(float(price_series.max()), 2) if not price_series.empty else 0.0,
             "avg_rating": round(float(rating_series.mean()), 2) if not rating_series.empty else 0.0,
-            "in_stock_count": int(in_stock_mask.sum()) if hasattr(in_stock_mask, "sum") else len(self.df),
-            "out_of_stock_count": int((~in_stock_mask).sum()) if hasattr(in_stock_mask, "sum") else 0,
+            "in_stock_count": int(in_stock_mask.sum()),
+            "out_of_stock_count": int((~in_stock_mask).sum()),
             "total_stock_units": int(stock_series.sum()) if not stock_series.empty else 0,
         }
 
@@ -59,7 +65,9 @@ class BookAnalyzer:
         and average ratings by category.
         """
         if self.df.empty or "category" not in self.df.columns:
-            return pd.DataFrame(columns=["category", "book_count", "avg_price", "min_price", "max_price", "avg_rating"])
+            return pd.DataFrame(
+                columns=["category", "book_count", "avg_price", "min_price", "max_price", "avg_rating"]
+            )
 
         grouped = self.df.groupby("category").agg(
             book_count=("title", "count"),
@@ -76,17 +84,35 @@ class BookAnalyzer:
 
         return grouped.sort_values(by="book_count", ascending=False).reset_index(drop=True)
 
+    def get_price_distribution_by_category(self, top_n: int = 12) -> pd.DataFrame:
+        """
+        Returns records belonging to the top N most populated categories
+        for box-plot comparison of price distributions across categories.
+        """
+        if self.df.empty or "category" not in self.df.columns or "price" not in self.df.columns:
+            return pd.DataFrame(columns=["category", "price"])
+
+        top_categories = (
+            self.df["category"]
+            .value_counts()
+            .head(top_n)
+            .index.tolist()
+        )
+        subset = self.df[self.df["category"].isin(top_categories)][["category", "price"]].dropna()
+        return subset.reset_index(drop=True)
+
     def get_rating_distribution(self) -> pd.DataFrame:
         """
         Calculates the distribution of star ratings (1 to 5 stars).
         """
         if self.df.empty or "star_rating" not in self.df.columns:
-            return pd.DataFrame({"star_rating": [1, 2, 3, 4, 5], "count": [0, 0, 0, 0, 0], "percentage": [0, 0, 0, 0, 0]})
+            return pd.DataFrame(
+                {"star_rating": [1, 2, 3, 4, 5], "count": [0, 0, 0, 0, 0], "percentage": [0.0, 0.0, 0.0, 0.0, 0.0]}
+            )
 
         ratings = pd.to_numeric(self.df["star_rating"], errors="coerce")
         counts = ratings.value_counts().sort_index()
 
-        # Ensure all 1..5 stars appear even if count is 0
         dist_data = []
         total = len(ratings.dropna())
         for star in [1, 2, 3, 4, 5]:
@@ -96,6 +122,25 @@ class BookAnalyzer:
 
         return pd.DataFrame(dist_data)
 
+    def get_rating_price_summary(self) -> pd.DataFrame:
+        """
+        Calculates average price and book count grouped by star rating (1 to 5).
+        """
+        if self.df.empty or "star_rating" not in self.df.columns or "price" not in self.df.columns:
+            return pd.DataFrame(columns=["star_rating", "avg_price", "book_count"])
+
+        clean = self.df.dropna(subset=["star_rating", "price"]).copy()
+        if clean.empty:
+            return pd.DataFrame(columns=["star_rating", "avg_price", "book_count"])
+
+        clean["star_rating"] = pd.to_numeric(clean["star_rating"], errors="coerce")
+        grouped = clean.groupby("star_rating").agg(
+            avg_price=("price", "mean"),
+            book_count=("title", "count"),
+        ).reset_index()
+        grouped["avg_price"] = grouped["avg_price"].round(2)
+        return grouped.sort_values(by="star_rating").reset_index(drop=True)
+
     def get_availability_distribution(self) -> pd.DataFrame:
         """
         Calculates the distribution of book availability.
@@ -103,7 +148,7 @@ class BookAnalyzer:
         if self.df.empty or "availability" not in self.df.columns:
             return pd.DataFrame(columns=["availability", "count", "percentage"])
 
-        counts = self.df["availability"].value_counts().reset_index()
+        counts = self.df["availability"].fillna("Unknown").value_counts().reset_index()
         counts.columns = ["availability", "count"]
         total = counts["count"].sum()
         counts["percentage"] = (counts["count"] / total * 100).round(1) if total > 0 else 0.0
@@ -134,8 +179,9 @@ class BookAnalyzer:
         if self.df.empty or "star_rating" not in self.df.columns:
             return pd.DataFrame()
         cols = [c for c in ["title", "category", "price", "star_rating", "availability"] if c in self.df.columns]
-        mask = self.df["star_rating"] <= threshold
-        return self.df[mask][cols].sort_values(by="star_rating", ascending=True).reset_index(drop=True)
+        valid_ratings = self.df.dropna(subset=["star_rating"]).copy()
+        mask = pd.to_numeric(valid_ratings["star_rating"], errors="coerce") <= threshold
+        return valid_ratings[mask][cols].sort_values(by=["star_rating", "price"], ascending=[True, False]).reset_index(drop=True)
 
     def filter_books(
         self,
@@ -144,7 +190,8 @@ class BookAnalyzer:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None,
         ratings: Optional[List[int]] = None,
-        in_stock_only: bool = False
+        in_stock_only: bool = False,
+        availability_filter: str = "All",
     ) -> pd.DataFrame:
         """
         Multi-criteria filtering engine for interactive search and drill-down.
@@ -173,7 +220,10 @@ class BookAnalyzer:
             filtered = filtered[filtered["star_rating"].isin(ratings)]
 
         # Availability filter
-        if in_stock_only and "in_stock" in filtered.columns:
-            filtered = filtered[filtered["in_stock"] == True]
+        if "in_stock" in filtered.columns:
+            if in_stock_only or availability_filter == "In Stock":
+                filtered = filtered[filtered["in_stock"] == True]
+            elif availability_filter == "Out of Stock":
+                filtered = filtered[filtered["in_stock"] == False]
 
         return filtered.reset_index(drop=True)

@@ -4,12 +4,10 @@ A modern, light-themed analytics dashboard built for CodeAlpha Data Analytics In
 """
 
 import os
-import time
 from datetime import datetime
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 from database.db_manager import DatabaseManager
 from analysis.analysis import BookAnalyzer
@@ -28,20 +26,12 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------
-# Custom Modern Light-Theme CSS
+# Custom Modern Light-Theme Styling
 # ---------------------------------------------------------
 st.markdown("""
 <style>
-    /* Google Font Import */
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-
-    /* Main container clean spacing */
     .main .block-container {
-        padding-top: 1.2rem;
+        padding-top: 1.25rem;
         padding-bottom: 2.5rem;
         max-width: 96%;
     }
@@ -51,8 +41,8 @@ st.markdown("""
         background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 50%, #eff6ff 100%);
         border: 1px solid #e2e8f0;
         border-radius: 16px;
-        padding: 1.5rem 1.8rem;
-        margin-bottom: 1.5rem;
+        padding: 1.4rem 1.8rem;
+        margin-bottom: 1.4rem;
         box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
     }
     .hero-title {
@@ -64,7 +54,7 @@ st.markdown("""
     }
     .hero-subtitle {
         font-size: 0.95rem;
-        color: #64748b;
+        color: #475569;
         margin-top: 0.35rem;
         margin-bottom: 0;
     }
@@ -72,15 +62,14 @@ st.markdown("""
     /* Modern Light KPI Cards */
     .kpi-wrapper {
         border-radius: 14px;
-        padding: 1.25rem 1.4rem;
+        padding: 1.2rem 1.35rem;
         border: 1px solid #e2e8f0;
         background: #ffffff;
         box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.04);
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        height: 100%;
     }
     .kpi-wrapper:hover {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
         box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.08);
         border-color: #cbd5e1;
     }
@@ -90,12 +79,12 @@ st.markdown("""
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        padding: 0.25rem 0.6rem;
+        padding: 0.24rem 0.6rem;
         border-radius: 6px;
-        margin-bottom: 0.6rem;
+        margin-bottom: 0.55rem;
     }
     .kpi-val {
-        font-size: 2rem;
+        font-size: 1.9rem;
         font-weight: 800;
         color: #0f172a;
         line-height: 1.15;
@@ -107,7 +96,6 @@ st.markdown("""
         font-weight: 500;
     }
 
-    /* Distinct Card Tints */
     .kpi-blue { border-left: 4px solid #3b82f6; }
     .kpi-blue .kpi-badge { background: #dbeafe; color: #1d4ed8; }
 
@@ -120,75 +108,83 @@ st.markdown("""
     .kpi-amber { border-left: 4px solid #f59e0b; }
     .kpi-amber .kpi-badge { background: #fef3c7; color: #b45309; }
 
-    /* Category Pill Badge */
     .genre-chip {
         display: inline-block;
         background: #f1f5f9;
         color: #334155;
         font-size: 0.75rem;
         font-weight: 600;
-        padding: 0.2rem 0.6rem;
+        padding: 0.2rem 0.65rem;
         border-radius: 20px;
         border: 1px solid #e2e8f0;
-    }
-
-    /* Book Inspector Card */
-    .inspector-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 1.5rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
     }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------
-# Database & Resources
+# Database & Cached Data Loaders
 # ---------------------------------------------------------
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "books.db")
-RAW_CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "raw", "books_raw.csv")
-CLEAN_CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "processed", "books_cleaned.csv")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "data", "books.db")
+RAW_CSV_PATH = os.path.join(BASE_DIR, "data", "raw", "books_raw.csv")
+CLEAN_CSV_PATH = os.path.join(BASE_DIR, "data", "processed", "books_cleaned.csv")
+
 
 @st.cache_resource
-def get_db():
+def get_db() -> DatabaseManager:
     manager = DatabaseManager(DB_PATH)
-    # Auto-seed database from verified processed dataset if empty (e.g. fresh cloud deploy)
+    # Auto-seed SQLite from the verified processed dataset if empty (e.g., fresh cloud deploy)
     if manager.get_book_count() == 0 and os.path.exists(CLEAN_CSV_PATH):
         try:
             seed_df = pd.read_csv(CLEAN_CSV_PATH)
             if not seed_df.empty:
                 manager.save_books(seed_df)
                 manager.log_scraping_run(
-                    pages_scraped=1,
+                    pages_scraped=max(1, len(seed_df) // 20),
                     books_scraped=len(seed_df),
-                    duration_seconds=9.8,
+                    duration_seconds=0.0,
                     status="SUCCESS",
-                    details="Auto-seeded from initial verified dataset"
+                    details="Auto-seeded from verified processed dataset"
                 )
         except Exception:
             pass
     return manager
 
+
 db = get_db()
 
-def fetch_data() -> pd.DataFrame:
+
+@st.cache_data(ttl=300)
+def load_books_data() -> pd.DataFrame:
     return db.get_all_books()
 
 
+@st.cache_data(ttl=300)
+def load_runs_data() -> pd.DataFrame:
+    return db.get_scraping_runs(limit=50)
+
+
+def refresh_cached_data() -> None:
+    load_books_data.clear()
+    load_runs_data.clear()
+
+
+# Initialize session state flags
 if "is_scraping" not in st.session_state:
     st.session_state["is_scraping"] = False
+if "last_scrape_summary" not in st.session_state:
+    st.session_state["last_scrape_summary"] = None
 
 
 # ---------------------------------------------------------
 # Plotly Unified Light Theme Helper
 # ---------------------------------------------------------
-def apply_chart_theme(fig, height=360):
+def apply_chart_theme(fig, height: int = 360):
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=20, r=20, t=30, b=30),
+        margin=dict(l=20, r=20, t=28, b=28),
         font=dict(family="Plus Jakarta Sans, sans-serif", size=12, color="#334155"),
         paper_bgcolor="rgba(255,255,255,0)",
         plot_bgcolor="rgba(255,255,255,0)",
@@ -198,12 +194,40 @@ def apply_chart_theme(fig, height=360):
     return fig
 
 
+def format_timestamp(ts_str: str | None) -> str:
+    if not ts_str or pd.isna(ts_str):
+        return "Not recorded yet"
+    try:
+        dt = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00"))
+        return dt.strftime("%Y-%m-%d %H:%M UTC")
+    except Exception:
+        return str(ts_str)[:19]
+
+
 # ---------------------------------------------------------
-# Sidebar Navigation
+# Load Data & Analytics Engine
+# ---------------------------------------------------------
+df = load_books_data()
+runs_df = load_runs_data()
+analyzer = BookAnalyzer(df)
+
+last_scraped_ts = None
+if not df.empty and "scraped_at" in df.columns:
+    valid_ts = df["scraped_at"].dropna()
+    if not valid_ts.empty:
+        last_scraped_ts = format_timestamp(str(valid_ts.max()))
+if not last_scraped_ts and not runs_df.empty:
+    last_scraped_ts = format_timestamp(str(runs_df.iloc[0].get("created_at")))
+if not last_scraped_ts:
+    last_scraped_ts = "No scrape logged yet"
+
+
+# ---------------------------------------------------------
+# Sidebar Navigation & Live Status
 # ---------------------------------------------------------
 with st.sidebar:
     st.markdown("""
-    <div style="padding: 0.5rem 0 1rem 0;">
+    <div style="padding: 0.4rem 0 0.8rem 0;">
         <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 2rem;">📚</span>
             <div>
@@ -224,31 +248,23 @@ with st.sidebar:
             "💾 Dataset & Exports",
         ],
         index=0,
-        label_visibility="collapsed"
+        key="nav_menu",
+        label_visibility="collapsed",
     )
 
     st.markdown("---")
-
-    # Live Database Status Card
-    total_books_db = db.get_book_count()
-    cats_db = db.get_categories_count()
-    last_run = db.get_last_run()
 
     with st.container(border=True):
         st.markdown("**🗄️ Database Live Status**")
         st.caption("SQLite Repository • `data/books.db`")
         col_db1, col_db2 = st.columns(2)
-        col_db1.metric("Books", f"{total_books_db:,}")
-        col_db2.metric("Genres", f"{cats_db}")
-
-        if last_run:
-            st.caption(f"🕒 Last Scrape: `{last_run.get('created_at', 'N/A')}`")
-        else:
-            st.caption("No scrape logged yet.")
+        col_db1.metric("Books", f"{len(df):,}")
+        col_db2.metric("Genres", f"{df['category'].nunique() if not df.empty else 0}")
+        st.caption(f"🕒 Last Scrape: {last_scraped_ts}")
 
     st.markdown("---")
     st.markdown("""
-    <div style="font-size: 0.75rem; color: #94a3b8; text-align: center;">
+    <div style="font-size: 0.75rem; color: #64748b; text-align: center; margin-bottom: 0.6rem;">
         <b>CodeAlpha Internship</b> • Task 1<br>
         Web Scraping & Analytics
     </div>
@@ -262,32 +278,28 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------
-# Load Data & Analytics Engine
-# ---------------------------------------------------------
-df = fetch_data()
-analyzer = BookAnalyzer(df)
-
-
-# ---------------------------------------------------------
 # VIEW 1: Executive Dashboard
 # ---------------------------------------------------------
 if nav == "📊 Executive Dashboard":
-    # Hero Banner
-    st.markdown("""
+    st.markdown(f"""
     <div class="hero-banner">
         <h1 class="hero-title">Book Intelligence & Market Dashboard</h1>
         <p class="hero-subtitle">
-            Comprehensive competitive catalogue intelligence collected from <b>Books to Scrape</b>.
+            Competitive catalogue analytics collected from <b>Books to Scrape</b> &nbsp;•&nbsp;
+            Last dataset snapshot: <b>{last_scraped_ts}</b>
         </p>
     </div>
     """, unsafe_allow_html=True)
 
     if df.empty:
-        st.info("No records in the database. Head over to **⚡ Web Scraper Control** to start scraping!")
+        st.info(
+            "No records in the database yet. Open **⚡ Web Scraper Control** in the sidebar to collect data.",
+            icon="ℹ️",
+        )
     else:
         kpis = analyzer.get_summary_kpis()
 
-        # Row 1: KPI Cards with Light Pastel Tints
+        # Row 1: KPI Cards
         k1, k2, k3, k4 = st.columns(4)
 
         with k1:
@@ -320,22 +332,22 @@ if nav == "📊 Executive Dashboard":
         with k4:
             st.markdown(f"""
             <div class="kpi-wrapper kpi-amber">
-                <span class="kpi-badge">Average Rating</span>
-                <div class="kpi-val">⭐ {kpis['avg_rating']:.2f}</div>
-                <div class="kpi-footer">📦 {kpis['in_stock_count']} in stock ({kpis['total_stock_units']} units)</div>
+                <span class="kpi-badge">Rating & Stock</span>
+                <div class="kpi-val">⭐ {kpis['avg_rating']:.2f} / 5.0</div>
+                <div class="kpi-footer">📦 {kpis['in_stock_count']:,} available ({kpis['total_stock_units']:,} units)</div>
             </div>
             """, unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # Row 2: Charts (Category Distribution + Ratings Donut)
+        # Row 2: Category Distribution + Ratings Donut
         col_c1, col_c2 = st.columns([1.3, 1])
 
         with col_c1:
             with st.container(border=True):
                 st.markdown("#### 🏆 Top Categories by Book Volume")
-                st.caption("Distribution of book count colored by average category price (£)")
-                cat_metrics = analyzer.get_category_metrics().head(6)
+                st.caption("Top 10 genres ranked by book count and colored by average price (£)")
+                cat_metrics = analyzer.get_category_metrics().head(10)
                 if not cat_metrics.empty:
                     fig_cat = px.bar(
                         cat_metrics,
@@ -348,42 +360,59 @@ if nav == "📊 Executive Dashboard":
                         color_continuous_scale="Tealgrn",
                     )
                     fig_cat.update_layout(yaxis=dict(autorange="reversed"))
-                    apply_chart_theme(fig_cat, height=300)
-                    st.plotly_chart(fig_cat)
+                    apply_chart_theme(fig_cat, height=320)
+                    st.plotly_chart(
+                        fig_cat,
+                        alt="Horizontal bar chart of top book categories by volume",
+                    )
 
         with col_c2:
             with st.container(border=True):
                 st.markdown("#### ⭐ Customer Rating Breakdown")
-                st.caption("Proportion of ratings from 1 to 5 stars")
+                st.caption("Share of books across 1 to 5 star ratings")
                 rating_df = analyzer.get_rating_distribution()
                 fig_pie = px.pie(
                     rating_df,
                     names=[f"{r} Star{'s' if r > 1 else ''}" for r in rating_df["star_rating"]],
                     values="count",
                     hole=0.52,
-                    color_discrete_sequence=["#e2e8f0", "#93c5fd", "#60a5fa", "#3b82f6", "#1e40af"],
+                    color_discrete_sequence=["#cbd5e1", "#93c5fd", "#60a5fa", "#3b82f6", "#1d4ed8"],
                 )
-                apply_chart_theme(fig_pie, height=300)
-                st.plotly_chart(fig_pie)
+                apply_chart_theme(fig_pie, height=320)
+                st.plotly_chart(
+                    fig_pie,
+                    alt="Donut chart of customer star rating proportions",
+                )
 
-        # Row 3: Quick Extremes
+        # Row 3: Market Price Extremes
         st.markdown("### 💎 Market Price Extremes")
         col_ex1, col_ex2 = st.columns(2)
 
+        price_table_cfg = {
+            "title": "Book Title",
+            "category": "Category",
+            "price": st.column_config.NumberColumn("Price (£)", format="£%.2f"),
+            "star_rating": st.column_config.NumberColumn("Rating", format="%d ⭐"),
+        }
+
         with col_ex1:
             with st.container(border=True):
-                st.markdown("##### 🔺 Top 3 Most Premium Books")
+                st.markdown("##### 🔺 Top 5 Most Expensive Books")
                 st.dataframe(
-                    analyzer.get_top_expensive_books(3)[["title", "category", "price", "star_rating"]],
+                    analyzer.get_top_expensive_books(5)[["title", "category", "price", "star_rating"]],
                     hide_index=True,
+                    column_config=price_table_cfg,
+                    alt="Top 5 most expensive books",
                 )
 
         with col_ex2:
             with st.container(border=True):
-                st.markdown("##### 🔻 Top 3 Most Budget-Friendly Books")
+                st.markdown("##### 🔻 Top 5 Most Budget-Friendly Books")
                 st.dataframe(
-                    analyzer.get_top_affordable_books(3)[["title", "category", "price", "star_rating"]],
+                    analyzer.get_top_affordable_books(5)[["title", "category", "price", "star_rating"]],
                     hide_index=True,
+                    column_config=price_table_cfg,
+                    alt="Top 5 most affordable books",
                 )
 
 
@@ -392,90 +421,152 @@ if nav == "📊 Executive Dashboard":
 # ---------------------------------------------------------
 elif nav == "🔍 Book Explorer":
     st.markdown("## 🔍 Interactive Book Explorer")
-    st.markdown("Filter, drill down, and inspect individual book details across multiple dimensions.")
+    st.markdown("Search, filter, and inspect individual book listings across multiple dimensions.")
 
     if df.empty:
         st.info("No books available. Please scrape catalogue pages first.")
     else:
-        # Multi-filter Panel in clean container
         with st.container(border=True):
             st.markdown("##### 🛠️ Query & Filter Controls")
             f1, f2, f3 = st.columns([1.6, 1.2, 1])
 
             with f1:
-                search_q = st.text_input("Search Book Title", placeholder="Type title keywords (e.g. Attic, Sapiens, Music)...")
+                search_q = st.text_input(
+                    "Search Book Title",
+                    placeholder="Type title keywords (e.g. Attic, Sapiens, Music)...",
+                    key="explorer_search",
+                )
 
             with f2:
                 all_cats = sorted(df["category"].dropna().unique().tolist())
-                selected_cats = st.multiselect("Category / Genre", all_cats, default=[])
+                selected_cats = st.multiselect(
+                    "Category / Genre",
+                    all_cats,
+                    default=[],
+                    key="explorer_categories",
+                )
 
             with f3:
-                selected_ratings = st.multiselect("Star Rating", [1, 2, 3, 4, 5], default=[])
+                selected_ratings = st.multiselect(
+                    "Star Rating",
+                    [1, 2, 3, 4, 5],
+                    default=[],
+                    key="explorer_ratings",
+                )
 
-            f4, f5 = st.columns([2, 1])
+            f4, f5 = st.columns([2, 1], vertical_alignment="bottom")
             with f4:
-                min_p = float(df["price"].min()) if not df.empty else 0.0
-                max_p = float(df["price"].max()) if not df.empty else 100.0
-                price_range = st.slider("Price Filter (£)", min_value=min_p, max_value=max_p, value=(min_p, max_p))
+                valid_prices = df["price"].dropna()
+                min_p = float(valid_prices.min()) if not valid_prices.empty else 0.0
+                max_p = float(valid_prices.max()) if not valid_prices.empty else 100.0
+                if min_p < max_p:
+                    price_range = st.slider(
+                        "Price Range (£)",
+                        min_value=min_p,
+                        max_value=max_p,
+                        value=(min_p, max_p),
+                        key="explorer_price_slider",
+                    )
+                else:
+                    st.caption(f"Fixed Price in Dataset: £{min_p:.2f}")
+                    price_range = (min_p, max_p)
 
             with f5:
-                st.markdown("<div style='height: 25px;'></div>", unsafe_allow_html=True)
-                in_stock_only = st.checkbox("Only Show In-Stock Books", value=False)
+                availability_choice = st.segmented_control(
+                    "Availability Status",
+                    options=["All", "In Stock", "Out of Stock"],
+                    default="All",
+                    key="explorer_availability",
+                ) or "All"
 
-        # Run multi-criteria filter
         filtered_df = analyzer.filter_books(
             search_query=search_q,
             categories=selected_cats if selected_cats else None,
             min_price=price_range[0],
             max_price=price_range[1],
             ratings=selected_ratings if selected_ratings else None,
-            in_stock_only=in_stock_only,
+            availability_filter=availability_choice,
         )
 
-        st.markdown(f"**Found `{len(filtered_df)}` matching books:**")
+        st.markdown(f"**Showing `{len(filtered_df)}` of `{len(df)}` books:**")
 
-        # Table Display
-        display_cols = [c for c in ["title", "category", "price", "star_rating", "availability", "stock_quantity", "upc", "product_url"] if c in filtered_df.columns]
-        st.dataframe(
-            filtered_df[display_cols],
-            hide_index=True,
-            column_config={
-                "price": st.column_config.NumberColumn("Price (£)", format="£%.2f"),
-                "star_rating": st.column_config.NumberColumn("Rating", format="%d ⭐"),
-                "product_url": st.column_config.LinkColumn("Product Link", display_text="Open on Site"),
-            }
-        )
-
-        # Single Book Deep Inspector
-        if not filtered_df.empty:
-            st.markdown("### 📖 Detailed Book Inspection")
-            selected_title = st.selectbox(
-                "Select a book to inspect full synopsis & cover art:",
-                filtered_df["title"].tolist()
+        if filtered_df.empty:
+            st.warning(
+                "No books matched your active filter criteria. Try widening the price range or clearing category/rating filters.",
+                icon="🔍",
             )
-            book_row = filtered_df[filtered_df["title"] == selected_title].iloc[0]
+        else:
+            display_cols = [
+                c for c in [
+                    "title", "category", "price", "star_rating",
+                    "availability", "stock_quantity", "upc", "product_url"
+                ]
+                if c in filtered_df.columns
+            ]
+            st.dataframe(
+                filtered_df[display_cols],
+                hide_index=True,
+                column_config={
+                    "title": "Book Title",
+                    "category": "Category",
+                    "price": st.column_config.NumberColumn("Price (£)", format="£%.2f"),
+                    "star_rating": st.column_config.NumberColumn("Rating", format="%d ⭐"),
+                    "availability": "Availability",
+                    "stock_quantity": st.column_config.NumberColumn("Stock Units", format="%d"),
+                    "upc": "UPC",
+                    "product_url": st.column_config.LinkColumn("Product Link", display_text="Open on Site"),
+                },
+                alt="Filtered books catalogue table",
+            )
+
+            # Single Book Deep Inspector (indexed safely to avoid duplicate title collisions)
+            st.markdown("### 📖 Detailed Book Inspection")
+            selected_idx = st.selectbox(
+                "Select a book to inspect full synopsis, metadata, and cover art:",
+                options=filtered_df.index.tolist(),
+                format_func=lambda idx: f"{filtered_df.loc[idx, 'title']} — {filtered_df.loc[idx, 'category']} (£{filtered_df.loc[idx, 'price']:.2f})",
+                key="explorer_inspector_select",
+            )
+            book_row = filtered_df.loc[selected_idx]
 
             with st.container(border=True):
                 i_col1, i_col2 = st.columns([1, 2.5])
 
                 with i_col1:
                     img_url = book_row.get("image_url")
-                    if img_url and isinstance(img_url, str) and img_url.startswith("http"):
-                        st.image(img_url, caption=book_row["title"])
+                    if isinstance(img_url, str) and img_url.startswith("http"):
+                        st.image(img_url, caption=str(book_row["title"]), width="stretch")
                     else:
-                        st.info("No cover image available")
+                        st.info("No cover image available.")
 
                 with i_col2:
-                    st.subheader(book_row["title"])
-                    st.markdown(f"""
-                    <span class="genre-chip">{book_row.get('category', 'General')}</span> &nbsp;
-                    <b>Price:</b> `£{book_row.get('price', 0.0):.2f}` &nbsp;|&nbsp;
-                    <b>Rating:</b> `{'⭐' * int(book_row.get('star_rating', 0) or 0)}` &nbsp;|&nbsp;
-                    <b>Stock:</b> `{book_row.get('availability', 'In Stock')}` ({book_row.get('stock_quantity', 'N/A')} available)
-                    """, unsafe_allow_html=True)
-                    st.markdown(f"**UPC:** `{book_row.get('upc', 'N/A')}`")
-                    st.markdown("**Product Description:**")
-                    st.write(book_row.get("description") or "No description provided.")
+                    st.subheader(str(book_row["title"]))
+                    cat_val = str(book_row.get("category") or "General")
+                    price_val = float(book_row["price"]) if pd.notna(book_row.get("price")) else 0.0
+                    rating_num = int(book_row["star_rating"]) if pd.notna(book_row.get("star_rating")) else 0
+                    rating_stars = "⭐" * rating_num if rating_num > 0 else "Unrated"
+                    avail_val = str(book_row.get("availability") or "Unknown")
+                    stock_val = (
+                        f"{int(book_row['stock_quantity'])} available"
+                        if pd.notna(book_row.get("stock_quantity"))
+                        else "Quantity not listed"
+                    )
+                    upc_val = str(book_row["upc"]) if pd.notna(book_row.get("upc")) else "N/A"
+
+                    st.markdown(
+                        f'<span class="genre-chip">{cat_val}</span>',
+                        unsafe_allow_html=True,
+                    )
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.metric("Price", f"£{price_val:.2f}")
+                    m2.metric("Rating", rating_stars)
+                    m3.metric("Status", avail_val)
+                    m4.metric("Inventory", stock_val)
+
+                    st.caption(f"**UPC:** `{upc_val}`")
+                    st.markdown("**Product Description**")
+                    desc_val = book_row.get("description")
+                    st.write(str(desc_val) if pd.notna(desc_val) and str(desc_val).strip() else "No description available for this title.")
 
 
 # ---------------------------------------------------------
@@ -483,22 +574,26 @@ elif nav == "🔍 Book Explorer":
 # ---------------------------------------------------------
 elif nav == "📈 Visual Analytics":
     st.markdown("## 📈 Deep-Dive Visual Analytics")
-    st.markdown("Interactive distributions, price comparisons, and rating statistics powered by Plotly.")
+    st.markdown("Interactive distributions, category price comparisons, and rating diagnostics powered by Plotly.")
 
     if df.empty:
-        st.info("No books available for analytics.")
+        st.info("No books available for analytics. Scrape data first from **⚡ Web Scraper Control**.")
     else:
-        v_tab1, v_tab2, v_tab3 = st.tabs(["📊 Category Dynamics", "⭐ Ratings & Availability", "💎 Price Extremes"])
+        v_tab1, v_tab2, v_tab3 = st.tabs([
+            "📊 Category & Price Analytics",
+            "⭐ Ratings & Availability",
+            "💎 Extremes & Low-Rated Books",
+        ])
 
         with v_tab1:
+            cat_metrics = analyzer.get_category_metrics()
             col_v1, col_v2 = st.columns(2)
 
             with col_v1:
                 with st.container(border=True):
-                    st.markdown("##### Category Book Volume")
-                    cat_metrics = analyzer.get_category_metrics()
+                    st.markdown("##### Category-Wise Book Count")
                     fig_cnt = px.bar(
-                        cat_metrics,
+                        cat_metrics.head(20),
                         x="category",
                         y="book_count",
                         labels={"category": "Genre", "book_count": "Books"},
@@ -507,13 +602,13 @@ elif nav == "📈 Visual Analytics":
                     )
                     apply_chart_theme(fig_cnt, height=360)
                     fig_cnt.update_layout(xaxis_tickangle=-40)
-                    st.plotly_chart(fig_cnt)
+                    st.plotly_chart(fig_cnt, alt="Bar chart of book counts across categories")
 
             with col_v2:
                 with st.container(border=True):
-                    st.markdown("##### Average Price by Category (£)")
+                    st.markdown("##### Category-Wise Average Price (£)")
                     fig_prc = px.bar(
-                        cat_metrics.sort_values(by="avg_price", ascending=False),
+                        cat_metrics.sort_values(by="avg_price", ascending=False).head(20),
                         x="category",
                         y="avg_price",
                         labels={"category": "Genre", "avg_price": "Avg Price (£)"},
@@ -522,53 +617,88 @@ elif nav == "📈 Visual Analytics":
                     )
                     apply_chart_theme(fig_prc, height=360)
                     fig_prc.update_layout(xaxis_tickangle=-40)
-                    st.plotly_chart(fig_prc)
+                    st.plotly_chart(fig_prc, alt="Bar chart of average prices by category")
 
-            with st.container(border=True):
-                st.markdown("##### Catalogue-Wide Price Distribution Histogram")
-                fig_hist = px.histogram(
-                    df,
-                    x="price",
-                    nbins=25,
-                    marginal="box",
-                    labels={"price": "Book Price (£)"},
-                    color_discrete_sequence=["#2563eb"],
-                )
-                apply_chart_theme(fig_hist, height=340)
-                st.plotly_chart(fig_hist)
+            col_v3, col_v4 = st.columns(2)
+
+            with col_v3:
+                with st.container(border=True):
+                    st.markdown("##### Price Distribution Across Top Categories")
+                    cat_box_df = analyzer.get_price_distribution_by_category(top_n=12)
+                    if not cat_box_df.empty:
+                        fig_box = px.box(
+                            cat_box_df,
+                            x="category",
+                            y="price",
+                            color="category",
+                            labels={"category": "Genre", "price": "Price (£)"},
+                        )
+                        apply_chart_theme(fig_box, height=360)
+                        fig_box.update_layout(showlegend=False, xaxis_tickangle=-35)
+                        st.plotly_chart(fig_box, alt="Box plot of price spread across top 12 categories")
+
+            with col_v4:
+                with st.container(border=True):
+                    st.markdown("##### Overall Price Distribution Histogram")
+                    fig_hist = px.histogram(
+                        df,
+                        x="price",
+                        nbins=25,
+                        marginal="box",
+                        labels={"price": "Book Price (£)"},
+                        color_discrete_sequence=["#2563eb"],
+                    )
+                    apply_chart_theme(fig_hist, height=360)
+                    st.plotly_chart(fig_hist, alt="Histogram of overall book prices")
 
         with v_tab2:
             col_r1, col_r2 = st.columns(2)
 
             with col_r1:
                 with st.container(border=True):
-                    st.markdown("##### Star Rating Frequency")
+                    st.markdown("##### Star Rating Distribution")
                     rating_dist = analyzer.get_rating_distribution()
                     fig_stars = px.bar(
                         rating_dist,
                         x="star_rating",
                         y="count",
                         text="count",
-                        labels={"star_rating": "Stars", "count": "Number of Books"},
+                        labels={"star_rating": "Stars (1–5)", "count": "Book Count"},
                         color="star_rating",
                         color_continuous_scale="YlOrBr",
                     )
                     apply_chart_theme(fig_stars, height=350)
-                    st.plotly_chart(fig_stars)
+                    st.plotly_chart(fig_stars, alt="Bar chart of book counts per star rating")
 
             with col_r2:
                 with st.container(border=True):
-                    st.markdown("##### Inventory Availability Split")
+                    st.markdown("##### Inventory Availability Distribution")
                     avail_dist = analyzer.get_availability_distribution()
                     fig_av = px.pie(
                         avail_dist,
                         names="availability",
                         values="count",
                         hole=0.45,
-                        color_discrete_sequence=["#10b981", "#ef4444"],
+                        color_discrete_sequence=["#10b981", "#ef4444", "#94a3b8"],
                     )
                     apply_chart_theme(fig_av, height=350)
-                    st.plotly_chart(fig_av)
+                    st.plotly_chart(fig_av, alt="Pie chart of stock availability distribution")
+
+            with st.container(border=True):
+                st.markdown("##### Average Book Price by Star Rating")
+                rp_summary = analyzer.get_rating_price_summary()
+                if not rp_summary.empty:
+                    fig_rp = px.bar(
+                        rp_summary,
+                        x="star_rating",
+                        y="avg_price",
+                        text="avg_price",
+                        labels={"star_rating": "Star Rating", "avg_price": "Average Price (£)"},
+                        color="avg_price",
+                        color_continuous_scale="Teal",
+                    )
+                    apply_chart_theme(fig_rp, height=320)
+                    st.plotly_chart(fig_rp, alt="Average book price grouped by star rating")
 
         with v_tab3:
             col_t1, col_t2 = st.columns(2)
@@ -586,9 +716,9 @@ elif nav == "📈 Visual Analytics":
                         color="price",
                         color_continuous_scale="Reds",
                     )
-                    apply_chart_theme(fig_exp, height=440)
+                    apply_chart_theme(fig_exp, height=430)
                     fig_exp.update_layout(yaxis=dict(autorange="reversed"))
-                    st.plotly_chart(fig_exp)
+                    st.plotly_chart(fig_exp, alt="Top 10 most expensive books")
 
             with col_t2:
                 with st.container(border=True):
@@ -603,9 +733,31 @@ elif nav == "📈 Visual Analytics":
                         color="price",
                         color_continuous_scale="Greens",
                     )
-                    apply_chart_theme(fig_aff, height=440)
+                    apply_chart_theme(fig_aff, height=430)
                     fig_aff.update_layout(yaxis=dict(autorange="reversed"))
-                    st.plotly_chart(fig_aff)
+                    st.plotly_chart(fig_aff, alt="Top 10 most affordable books")
+
+            with st.container(border=True):
+                st.markdown("##### ⚠️ Low-Rated Books Analysis (1–2 Stars)")
+                low_rated_df = analyzer.get_low_rated_books(threshold=2)
+                if low_rated_df.empty:
+                    st.success("No books with 2 stars or fewer in the current dataset.")
+                else:
+                    lr_c1, lr_c2 = st.columns([1, 3])
+                    lr_c1.metric("Low-Rated Books (<= 2⭐)", f"{len(low_rated_df):,}")
+                    lr_c2.metric("Average Price of Low-Rated", f"£{low_rated_df['price'].mean():.2f}")
+                    st.dataframe(
+                        low_rated_df,
+                        hide_index=True,
+                        column_config={
+                            "title": "Book Title",
+                            "category": "Category",
+                            "price": st.column_config.NumberColumn("Price (£)", format="£%.2f"),
+                            "star_rating": st.column_config.NumberColumn("Rating", format="%d ⭐"),
+                            "availability": "Availability",
+                        },
+                        alt="Table of low-rated books with 1 or 2 stars",
+                    )
 
 
 # ---------------------------------------------------------
@@ -613,39 +765,67 @@ elif nav == "📈 Visual Analytics":
 # ---------------------------------------------------------
 elif nav == "⚡ Web Scraper Control":
     st.markdown("## ⚡ Live Web Scraper Control Center")
-    st.markdown("Trigger automated scraping jobs directly on [Books to Scrape](https://books.toscrape.com/) with real-time feedback.")
+    st.markdown("Run real-time data collection from [Books to Scrape](https://books.toscrape.com/) with dynamic pagination discovery.")
+
+    st.info(f"**Last Scraping Timestamp:** {last_scraped_ts} &nbsp;|&nbsp; **Records in Database:** {len(df):,}", icon="🕒")
+
+    # Show outcome from previous run if available
+    if st.session_state["last_scrape_summary"] is not None:
+        last_res = st.session_state["last_scrape_summary"]
+        if last_res.get("status") == "SUCCESS":
+            st.success(
+                f"Last run completed in **{last_res['elapsed_seconds']}s** — "
+                f"**{last_res['successful_records']}** successful records saved, "
+                f"**{last_res['failed_records']}** failed records.",
+                title="Scrape Completed",
+            )
+        else:
+            st.error(
+                f"Previous scrape encountered an error: {last_res.get('error', 'Unknown error')}",
+                title="Scrape Failed",
+            )
 
     if st.session_state["is_scraping"]:
-        st.warning("⏳ A scraping job is currently running. Please wait for it to finish.")
+        st.warning("⏳ A scraping job is currently running. Please wait for it to complete.", icon="⏳")
     else:
         with st.container(border=True):
             st.markdown("### ⚙️ Scraper Configuration")
 
             with st.form("scraper_run_form"):
                 scope = st.radio(
-                    "Catalogue Scraping Scope:",
+                    "Select Catalogue Scraping Scope:",
                     [
                         "Quick Test (1 page • 20 books)",
                         "Sample Batch (3 pages • 60 books)",
                         "Medium Batch (5 pages • 100 books)",
+                        "Extended Batch (10 pages • 200 books)",
                         "Complete Catalogue (All discovered pages)",
                     ],
                     index=0,
+                    key="scraper_scope_radio",
                 )
 
                 fetch_details = st.checkbox(
                     "Fetch Book Detail Pages (Retrieves Category, Description, Exact Stock, UPC)",
                     value=True,
-                    help="Visits each book product page for deep analytics fields."
+                    key="scraper_fetch_details",
+                    help="Visits each book's individual page. Uncheck for rapid catalogue-only scraping across all 50 pages.",
                 )
 
                 delay = st.slider(
-                    "Polite Request Delay (seconds)",
-                    min_value=0.1,
+                    "Polite Request Delay (seconds between HTTP requests)",
+                    min_value=0.05,
                     max_value=1.5,
-                    value=0.2,
-                    step=0.1,
-                    help="Prevents server congestion."
+                    value=0.1,
+                    step=0.05,
+                    key="scraper_delay_slider",
+                    help="Maintains respectful intervals between requests.",
+                )
+
+                st.caption(
+                    "Tip: Fetching detail pages visits 20 individual book pages per catalogue page. "
+                    "For Complete Catalogue (50 pages), unchecking detail pages finishes in ~15 seconds; "
+                    "with detail pages enabled, 1,000+ requests take several minutes."
                 )
 
                 submit_scrape = st.form_submit_button("🚀 Start Web Scraper", width="stretch")
@@ -657,24 +837,29 @@ elif nav == "⚡ Web Scraper Control":
                     pages_limit = 3
                 elif "5 pages" in scope:
                     pages_limit = 5
+                elif "10 pages" in scope:
+                    pages_limit = 10
                 else:
                     pages_limit = None
 
                 st.session_state["is_scraping"] = True
+                st.session_state["last_scrape_summary"] = None
 
                 progress_bar = st.progress(0.0)
                 status_box = st.empty()
                 m_cols = st.columns(3)
                 p_met = m_cols[0].empty()
-                b_met = m_cols[1].empty()
-                t_met = m_cols[2].empty()
+                s_met = m_cols[1].empty()
+                f_met = m_cols[2].empty()
 
                 def update_cb(curr_p: int, tot_p: int, count: int, msg: str):
-                    pct = min(1.0, curr_p / max(1, tot_p if pages_limit is None else pages_limit))
+                    denom = max(1, pages_limit if pages_limit is not None else tot_p)
+                    pct = min(1.0, curr_p / denom)
                     progress_bar.progress(pct)
                     status_box.info(f"🔄 {msg}")
-                    p_met.metric("Pages", f"{curr_p} / {pages_limit or tot_p}")
-                    b_met.metric("Books Scraped", f"{count}")
+                    p_met.metric("Catalogue Pages", f"{curr_p} / {pages_limit or tot_p}")
+                    s_met.metric("Books Collected", f"{count}")
+                    f_met.metric("Detail Enrichment", "Enabled" if fetch_details else "Skipped")
 
                 scraper = BookScraper(delay_seconds=delay)
 
@@ -688,36 +873,52 @@ elif nav == "⚡ Web Scraper Control":
                     status_box.info("🧹 Cleaning and validating scraped records...")
                     clean_df = clean_books_dataset(raw_books)
 
-                    # Save raw
                     os.makedirs(os.path.dirname(RAW_CSV_PATH), exist_ok=True)
                     pd.DataFrame(raw_books).to_csv(RAW_CSV_PATH, index=False)
 
-                    # Save to DB
                     saved = db.save_books(clean_df)
+                    failed_records = int(summary.get("failed_records", 0))
 
-                    # Log audit run
                     db.log_scraping_run(
                         pages_scraped=summary["pages_scraped"],
-                        books_scraped=len(clean_df),
+                        books_scraped=saved,
                         duration_seconds=summary["elapsed_seconds"],
                         status="SUCCESS",
-                        details=f"Scope: {scope}, Details: {fetch_details}",
+                        details=f"Scope: {scope}, Details: {fetch_details}, Failed: {failed_records}",
                     )
-
-                    # Export clean CSV
                     db.export_to_csv(CLEAN_CSV_PATH)
 
+                    # Clear cached data so all dashboard views immediately reflect the fresh dataset
+                    refresh_cached_data()
+
                     progress_bar.progress(1.0)
-                    status_box.success(f"🎉 Scraping complete! Saved {saved} books in {summary['elapsed_seconds']}s.")
+                    p_met.metric("Pages Scraped", f"{summary['pages_scraped']}")
+                    s_met.metric("Successful Records", f"{saved}")
+                    f_met.metric("Failed Records", f"{failed_records}")
+                    status_box.success(
+                        f"🎉 Scraping run finished! Saved {saved} cleaned records "
+                        f"({failed_records} failed) in {summary['elapsed_seconds']}s."
+                    )
+
+                    st.session_state["last_scrape_summary"] = {
+                        "status": "SUCCESS",
+                        "successful_records": saved,
+                        "failed_records": failed_records,
+                        "elapsed_seconds": summary["elapsed_seconds"],
+                    }
                     st.balloons()
 
                 except Exception as e:
-                    status_box.error(f"❌ Scraping error: {e}")
+                    status_box.error(f"❌ Scraping failed: {e}")
                     db.log_scraping_run(0, 0, 0.0, "FAILED", str(e))
+                    refresh_cached_data()
+                    st.session_state["last_scrape_summary"] = {
+                        "status": "FAILED",
+                        "error": str(e),
+                    }
                 finally:
+                    scraper.close()
                     st.session_state["is_scraping"] = False
-                    time.sleep(1)
-                    st.rerun()
 
 
 # ---------------------------------------------------------
@@ -725,15 +926,20 @@ elif nav == "⚡ Web Scraper Control":
 # ---------------------------------------------------------
 elif nav == "💾 Dataset & Exports":
     st.markdown("## 💾 Dataset Management & Exports")
-    st.markdown("Preview raw and cleaned datasets, inspect SQLite audit logs, and download CSV artifacts.")
+    st.markdown("Inspect raw vs. cleaned data tables, check SQLite database statistics, and download CSV files.")
+
+    c_stat1, c_stat2, c_stat3 = st.columns(3)
+    c_stat1.metric("SQLite Database Records", f"{len(df):,}")
+    c_stat2.metric("Unique Categories", f"{df['category'].nunique() if not df.empty else 0}")
+    c_stat3.metric("Logged Scrape Runs", f"{len(runs_df):,}")
 
     t1, t2, t3 = st.tabs(["✨ Cleaned Dataset", "📝 Raw Data Snapshot", "🗄️ Database Audit Log"])
 
     with t1:
         if df.empty:
-            st.info("No cleaned dataset available.")
+            st.info("No cleaned dataset available yet.")
         else:
-            st.markdown(f"**Cleaned Records:** `{df.shape[0]} rows` × `{df.shape[1]} columns`")
+            st.markdown(f"**Cleaned Dataset Shape:** `{df.shape[0]} rows` × `{df.shape[1]} columns`")
 
             csv_bytes = df.to_csv(index=False).encode("utf-8")
             st.download_button(
@@ -741,14 +947,15 @@ elif nav == "💾 Dataset & Exports":
                 data=csv_bytes,
                 file_name="books_cleaned.csv",
                 mime="text/csv",
+                key="download_cleaned_csv",
                 width="stretch",
             )
-            st.dataframe(df)
+            st.dataframe(df, hide_index=True, alt="Cleaned books dataset preview")
 
     with t2:
         if os.path.exists(RAW_CSV_PATH):
             raw_df = pd.read_csv(RAW_CSV_PATH)
-            st.markdown(f"**Raw Snapshot:** `{raw_df.shape[0]} rows` × `{raw_df.shape[1]} columns`")
+            st.markdown(f"**Raw Snapshot Shape:** `{raw_df.shape[0]} rows` × `{raw_df.shape[1]} columns`")
 
             raw_bytes = raw_df.to_csv(index=False).encode("utf-8")
             st.download_button(
@@ -756,17 +963,16 @@ elif nav == "💾 Dataset & Exports":
                 data=raw_bytes,
                 file_name="books_raw.csv",
                 mime="text/csv",
+                key="download_raw_csv",
                 width="stretch",
             )
-            st.dataframe(raw_df)
+            st.dataframe(raw_df, hide_index=True, alt="Raw scraped dataset preview")
         else:
-            st.info("No raw snapshot file found. Run a scrape to generate one.")
+            st.info("No raw snapshot CSV found yet. Run a scrape to generate one.")
 
     with t3:
         st.markdown("##### Scraping Session Audit Log (`scraping_runs` table)")
-        with db.get_connection() as conn:
-            runs_df = pd.read_sql_query("SELECT * FROM scraping_runs ORDER BY id DESC", conn)
         if not runs_df.empty:
-            st.dataframe(runs_df, hide_index=True)
+            st.dataframe(runs_df, hide_index=True, alt="SQLite scraping runs audit log")
         else:
-            st.info("No runs recorded yet.")
+            st.info("No scraping runs recorded yet.")

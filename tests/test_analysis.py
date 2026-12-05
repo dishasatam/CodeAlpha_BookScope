@@ -93,6 +93,20 @@ class TestBookAnalyzer(unittest.TestCase):
         stock_res = self.analyzer.filter_books(in_stock_only=True)
         self.assertEqual(len(stock_res), 4)
 
+        # Filter out-of-stock via availability_filter
+        out_res = self.analyzer.filter_books(availability_filter="Out of Stock")
+        self.assertEqual(len(out_res), 1)
+        self.assertEqual(out_res.iloc[0]["title"], "Ancient Civilizations")
+
+    def test_price_distribution_and_rating_summary(self):
+        box_df = self.analyzer.get_price_distribution_by_category(top_n=2)
+        self.assertFalse(box_df.empty)
+        self.assertEqual(set(box_df.columns), {"category", "price"})
+
+        rp = self.analyzer.get_rating_price_summary()
+        self.assertEqual(len(rp), 5)
+        self.assertIn("avg_price", rp.columns)
+
 
 if __name__ == "__main__":
     unittest.main()
