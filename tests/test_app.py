@@ -42,7 +42,7 @@ class TestBookScopeApp(unittest.TestCase):
         at.run()
         at.sidebar.radio(key="nav_menu").set_value("📈 Visual Analytics").run()
         self.assertFalse(at.exception, f"Visual Analytics raised exception: {at.exception}")
-        self.assertEqual(len(at.tabs), 3)
+        self.assertEqual(len(at.tabs), 4)
 
     def test_04_scraping_control_renders_cleanly(self):
         at = AppTest.from_file(APP_PATH, default_timeout=15)

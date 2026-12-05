@@ -62,11 +62,15 @@ st.markdown("""
     /* Modern Light KPI Cards */
     .kpi-wrapper {
         border-radius: 14px;
-        padding: 1.2rem 1.35rem;
+        padding: 1.15rem 1.3rem;
         border: 1px solid #e2e8f0;
         background: #ffffff;
         box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.04);
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        min-height: 146px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
     .kpi-wrapper:hover {
         transform: translateY(-2px);
@@ -75,19 +79,21 @@ st.markdown("""
     }
     .kpi-badge {
         display: inline-block;
+        align-self: flex-start;
         font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         padding: 0.24rem 0.6rem;
         border-radius: 6px;
-        margin-bottom: 0.55rem;
+        margin-bottom: 0.45rem;
     }
     .kpi-val {
-        font-size: 1.9rem;
+        font-size: 1.7rem;
         font-weight: 800;
         color: #0f172a;
         line-height: 1.15;
+        white-space: nowrap;
     }
     .kpi-footer {
         font-size: 0.78rem;
@@ -323,9 +329,9 @@ if nav == "📊 Executive Dashboard":
         with k3:
             st.markdown(f"""
             <div class="kpi-wrapper kpi-purple">
-                <span class="kpi-badge">Average Price</span>
-                <div class="kpi-val">£{kpis['avg_price']:.2f}</div>
-                <div class="kpi-footer">Min: £{kpis['min_price']:.2f} | Max: £{kpis['max_price']:.2f}</div>
+                <span class="kpi-badge">Mean / Median Price</span>
+                <div class="kpi-val">£{kpis['avg_price']:.2f} <span style="font-size:1rem;color:#64748b;font-weight:600;">/ £{kpis['median_price']:.2f}</span></div>
+                <div class="kpi-footer">Range: £{kpis['min_price']:.2f} – £{kpis['max_price']:.2f}</div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -333,10 +339,21 @@ if nav == "📊 Executive Dashboard":
             st.markdown(f"""
             <div class="kpi-wrapper kpi-amber">
                 <span class="kpi-badge">Rating & Stock</span>
-                <div class="kpi-val">⭐ {kpis['avg_rating']:.2f} / 5.0</div>
+                <div class="kpi-val">⭐ {kpis['avg_rating']:.2f} / 5</div>
                 <div class="kpi-footer">📦 {kpis['in_stock_count']:,} available ({kpis['total_stock_units']:,} units)</div>
             </div>
             """, unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # Executive Key Analytical Findings
+        insights = analyzer.get_executive_insights()
+        if insights:
+            with st.container(border=True):
+                st.markdown("#### 🧠 Key Analytical Findings (Computed from Live Dataset)")
+                ins_cols = st.columns(2)
+                for idx, item in enumerate(insights):
+                    ins_cols[idx % 2].markdown(f"- {item}")
 
         st.markdown("<br>", unsafe_allow_html=True)
 
@@ -579,10 +596,11 @@ elif nav == "📈 Visual Analytics":
     if df.empty:
         st.info("No books available for analytics. Scrape data first from **⚡ Web Scraper Control**.")
     else:
-        v_tab1, v_tab2, v_tab3 = st.tabs([
+        v_tab1, v_tab2, v_tab3, v_tab4 = st.tabs([
             "📊 Category & Price Analytics",
-            "⭐ Ratings & Availability",
+            "⭐ Ratings & Price Tiers",
             "💎 Extremes & Low-Rated Books",
+            "📐 Statistical Summary",
         ])
 
         with v_tab1:
@@ -685,20 +703,39 @@ elif nav == "📈 Visual Analytics":
                     st.plotly_chart(fig_av, alt="Pie chart of stock availability distribution")
 
             with st.container(border=True):
-                st.markdown("##### Average Book Price by Star Rating")
-                rp_summary = analyzer.get_rating_price_summary()
-                if not rp_summary.empty:
-                    fig_rp = px.bar(
-                        rp_summary,
-                        x="star_rating",
-                        y="avg_price",
-                        text="avg_price",
-                        labels={"star_rating": "Star Rating", "avg_price": "Average Price (£)"},
-                        color="avg_price",
-                        color_continuous_scale="Teal",
-                    )
-                    apply_chart_theme(fig_rp, height=320)
-                    st.plotly_chart(fig_rp, alt="Average book price grouped by star rating")
+                st.markdown("##### Price Tier Segmentation & Rating Comparison")
+                tier_col1, tier_col2 = st.columns(2)
+                with tier_col1:
+                    tiers_df = analyzer.get_price_tier_summary()
+                    if not tiers_df.empty:
+                        fig_tier = px.bar(
+                            tiers_df,
+                            x="tier",
+                            y="book_count",
+                            text="share_pct",
+                            labels={"tier": "Price Tier", "book_count": "Books", "share_pct": "Share %"},
+                            color="tier",
+                            color_discrete_sequence=["#10b981", "#3b82f6", "#8b5cf6"],
+                        )
+                        fig_tier.update_traces(texttemplate="%{y} (%{text}%)", textposition="outside")
+                        apply_chart_theme(fig_tier, height=330)
+                        fig_tier.update_layout(showlegend=False)
+                        st.plotly_chart(fig_tier, alt="Bar chart of catalog distribution across Budget, Mid-Range, and Premium price tiers")
+                with tier_col2:
+                    rp_summary = analyzer.get_rating_price_summary()
+                    if not rp_summary.empty:
+                        fig_rp = px.bar(
+                            rp_summary,
+                            x="star_rating",
+                            y="avg_price",
+                            text="avg_price",
+                            labels={"star_rating": "Star Rating", "avg_price": "Average Price (£)"},
+                            color="avg_price",
+                            color_continuous_scale="Teal",
+                        )
+                        fig_rp.update_traces(texttemplate="£%{y:.2f}", textposition="outside")
+                        apply_chart_theme(fig_rp, height=330)
+                        st.plotly_chart(fig_rp, alt="Average book price grouped by star rating")
 
         with v_tab3:
             col_t1, col_t2 = st.columns(2)
@@ -758,6 +795,52 @@ elif nav == "📈 Visual Analytics":
                         },
                         alt="Table of low-rated books with 1 or 2 stars",
                     )
+
+        with v_tab4:
+            with st.container(border=True):
+                st.markdown("##### 📐 Descriptive Statistics (Numeric Distribution)")
+                st.caption("Summary of central tendency, spread, and quartiles across all scraped books.")
+                desc_df = analyzer.get_descriptive_statistics()
+                if not desc_df.empty:
+                    st.dataframe(desc_df, hide_index=True, alt="Descriptive statistics summary table")
+
+            with st.container(border=True):
+                st.markdown("##### 🎯 Category Positioning: Average Price vs. Average Rating")
+                st.caption("Bubble size indicates category book volume; helps identify high-rated, competitively priced genres.")
+                cat_scatter_df = analyzer.get_category_metrics()
+                if not cat_scatter_df.empty:
+                    fig_scatter = px.scatter(
+                        cat_scatter_df,
+                        x="avg_price",
+                        y="avg_rating",
+                        size="book_count",
+                        color="book_count",
+                        hover_name="category",
+                        labels={
+                            "avg_price": "Average Category Price (£)",
+                            "avg_rating": "Average Star Rating (1–5)",
+                            "book_count": "Books in Category",
+                        },
+                        color_continuous_scale="Viridis",
+                    )
+                    apply_chart_theme(fig_scatter, height=380)
+                    st.plotly_chart(fig_scatter, alt="Scatter plot of category average price versus average star rating")
+
+            with st.container(border=True):
+                st.markdown("##### 🗂️ Complete Category Metrics Breakdown")
+                st.dataframe(
+                    cat_scatter_df,
+                    hide_index=True,
+                    column_config={
+                        "category": "Category",
+                        "book_count": st.column_config.NumberColumn("Books", format="%d"),
+                        "avg_price": st.column_config.NumberColumn("Avg Price (£)", format="£%.2f"),
+                        "min_price": st.column_config.NumberColumn("Min Price (£)", format="£%.2f"),
+                        "max_price": st.column_config.NumberColumn("Max Price (£)", format="£%.2f"),
+                        "avg_rating": st.column_config.NumberColumn("Avg Rating", format="%.2f ⭐"),
+                    },
+                    alt="Complete category-level metrics table",
+                )
 
 
 # ---------------------------------------------------------

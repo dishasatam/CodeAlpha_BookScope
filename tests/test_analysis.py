@@ -107,6 +107,18 @@ class TestBookAnalyzer(unittest.TestCase):
         self.assertEqual(len(rp), 5)
         self.assertIn("avg_price", rp.columns)
 
+    def test_descriptive_stats_tiers_and_insights(self):
+        desc = self.analyzer.get_descriptive_statistics()
+        self.assertFalse(desc.empty)
+        self.assertIn("50% (Median)", desc.columns)
+
+        tiers = self.analyzer.get_price_tier_summary()
+        self.assertEqual(len(tiers), 3)
+        self.assertEqual(tiers["book_count"].sum(), 5)
+
+        insights = self.analyzer.get_executive_insights()
+        self.assertGreater(len(insights), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

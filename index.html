@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookScope | Data Analytics &amp; Book Market Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+    }
+    .brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .brand-tag { font-size: 0.72rem; color: var(--muted); font-weight: 600; display: block; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-links a.nav-item {
+      text-decoration: none;
+      color: #475569;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .nav-links a.nav-item:hover { color: var(--blue); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: var(--surface-alt); }
+
+    /* Main Container */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 55%, #eff6ff 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      background: var(--blue-soft);
+      color: #1d4ed8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 1.95rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .hero p {
+      margin: 0.5rem 0 0;
+      color: #475569;
+      max-width: 720px;
+      font-size: 0.95rem;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-card.c-blue { border-left: 4px solid #3b82f6; }
+    .kpi-card.c-emerald { border-left: 4px solid #10b981; }
+    .kpi-card.c-purple { border-left: 4px solid #8b5cf6; }
+    .kpi-card.c-amber { border-left: 4px solid #f59e0b; }
+    .kpi-card.c-teal { border-left: 4px solid #14b8a6; }
+    .kpi-card.c-rose { border-left: 4px solid #f43f5e; }
+
+    .kpi-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+    .c-blue .kpi-badge { background: var(--blue-soft); color: #1d4ed8; }
+    .c-emerald .kpi-badge { background: var(--emerald-soft); color: #047857; }
+    .c-purple .kpi-badge { background: var(--purple-soft); color: #6d28d9; }
+    .c-amber .kpi-badge { background: var(--amber-soft); color: #b45309; }
+    .c-teal .kpi-badge { background: var(--teal-soft); color: #0f766e; }
+    .c-rose .kpi-badge { background: var(--rose-soft); color: #be123c; }
+
+    .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.15; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 0.4rem; font-weight: 500; }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.03);
+      margin-bottom: 1.25rem;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 0.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      margin: 0 0 0.9rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .insights-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 0.65rem 1.5rem;
+      margin: 0.75rem 0 0;
+      padding-left: 1.1rem;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Filter Bar */
+    .filters-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.9fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+      align-items: end;
+    }
+    @media (max-width: 820px) {
+      .filters-row { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.875rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 430px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      padding: 0.7rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+    }
+    tr:hover td { background: #f8fafc; }
+    .pill {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .pill-stock { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    /* Pipeline Steps */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+    .step-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.95rem 1rem;
+    }
+    .step-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .step-title { font-weight: 700; font-size: 0.92rem; margin: 0.2rem 0; }
+    .step-desc { font-size: 0.8rem; color: var(--muted); margin: 0; }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem 1rem 2.5rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .chart-box { width: 100%; height: 340px; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <div class="brand-icon">📚</div>
+        <div>
+          <span class="brand-name">BookScope</span>
+          <span class="brand-tag">Data Analytics &amp; Web Scraping Intelligence</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-item" href="#kpis">Executive KPIs</a>
+        <a class="nav-item" href="#charts">Market Analytics</a>
+        <a class="nav-item" href="#stats">Statistics</a>
+        <a class="nav-item" href="#explorer">Data Explorer</a>
+        <a class="nav-item" href="#pipeline">ETL Pipeline</a>
+        <a class="btn btn-outline" href="https://github.com/dishasatam/CodeAlpha_BookScope" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="btn btn-primary" href="https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/" target="_blank" rel="noopener">⚡ Live Streamlit App</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <section class="hero">
+      <div>
+        <span class="hero-eyebrow">CodeAlpha Data Analytics Internship • Task 1</span>
+        <h1>BookScope: Book Market Intelligence Report</h1>
+        <p>
+          End-to-end automated web scraping, cleaning, SQLite persistence, and exploratory data analysis of
+          <strong>Books to Scrape</strong>. All metrics and visualizations below are computed directly from the
+          verified dataset (<code id="snapshot-label">Loading dataset...</code>).
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/" target="_blank" rel="noopener">🚀 Open Live Scraper &amp; Dashboard</a>
+        <a class="btn btn-outline" href="data/processed/books_cleaned.csv" download="books_cleaned.csv">📥 Download Cleaned CSV</a>
+      </div>
+    </section>
+
+    <div id="load-error" class="card" style="display:none; border-left:4px solid #e11d48; color:#9f1239;"></div>
+
+    <!-- KPI Strip -->
+    <section id="kpis" class="kpi-grid">
+      <div class="kpi-card c-blue">
+        <span class="kpi-badge">Catalog Sample</span>
+        <div class="kpi-value" id="kpi-books">—</div>
+        <div class="kpi-sub">Verified unique book titles</div>
+      </div>
+      <div class="kpi-card c-emerald">
+        <span class="kpi-badge">Genres Covered</span>
+        <div class="kpi-value" id="kpi-cats">—</div>
+        <div class="kpi-sub">Distinct book categories</div>
+      </div>
+      <div class="kpi-card c-purple">
+        <span class="kpi-badge">Mean / Median Price</span>
+        <div class="kpi-value" id="kpi-price">—</div>
+        <div class="kpi-sub" id="kpi-price-range">Price spread</div>
+      </div>
+      <div class="kpi-card c-amber">
+        <span class="kpi-badge">Average Rating</span>
+        <div class="kpi-value" id="kpi-rating">—</div>
+        <div class="kpi-sub">Scale: 1 to 5 stars</div>
+      </div>
+      <div class="kpi-card c-teal">
+        <span class="kpi-badge">In-Stock Units</span>
+        <div class="kpi-value" id="kpi-units">—</div>
+        <div class="kpi-sub" id="kpi-avail-pct">Catalog availability</div>
+      </div>
+      <div class="kpi-card c-rose">
+        <span class="kpi-badge">Inventory Value</span>
+        <div class="kpi-value" id="kpi-value">—</div>
+        <div class="kpi-sub">Sum(price × stock units)</div>
+      </div>
+    </section>
+
+    <!-- Key Analytical Findings -->
+    <section class="card">
+      <h3>🧠 Key Analytical Findings</h3>
+      <p class="card-sub">Data-driven summary computed automatically from the scraped catalogue records.</p>
+      <ul class="insights-list" id="insights-list">
+        <li>Calculating descriptive insights...</li>
+      </ul>
+    </section>
+
+    <!-- Charts -->
+    <section id="charts">
+      <div class="grid-2">
+        <div class="card">
+          <h3>🏆 Top 12 Categories by Volume</h3>
+          <p class="card-sub">Book count per genre colored by category average price (£).</p>
+          <div id="chart-categories" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>🏷️ Price Tier Segmentation</h3>
+          <p class="card-sub">Distribution across Budget (&lt; £20), Mid-Range (£20–£40), and Premium (&gt; £40).</p>
+          <div id="chart-tiers" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>💷 Price Distribution Histogram</h3>
+          <p class="card-sub">Frequency distribution of book retail prices (£) across the catalogue.</p>
+          <div id="chart-hist" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>⭐ Star Rating Distribution &amp; Avg Price</h3>
+          <p class="card-sub">Book volume across 1–5 star ratings alongside average price per tier.</p>
+          <div id="chart-ratings" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🎯 Category Positioning: Price vs. Rating</h3>
+          <p class="card-sub">Bubble size represents number of titles in each category.</p>
+          <div id="chart-scatter" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>🔺 Top 10 Most Expensive Titles</h3>
+          <p class="card-sub">Highest-priced titles identified in the scraped catalogue.</p>
+          <div id="chart-expensive" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Descriptive Statistics -->
+    <section id="stats" class="card">
+      <h3>📐 Descriptive Statistics Summary</h3>
+      <p class="card-sub">Central tendency, standard deviation, and quartile distribution across numeric columns.</p>
+      <div class="table-wrap" style="max-height:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Count</th>
+              <th>Mean</th>
+              <th>Std Dev</th>
+              <th>Min</th>
+              <th>25% (Q1)</th>
+              <th>50% (Median)</th>
+              <th>75% (Q3)</th>
+              <th>Max</th>
+            </tr>
+          </thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Interactive Data Explorer -->
+    <section id="explorer" class="card">
+      <h3>🔍 Interactive Dataset Explorer</h3>
+      <p class="card-sub">Filter the cleaned book dataset directly in the browser by title, genre, rating, or price.</p>
+
+      <div class="filters-row">
+        <div class="field">
+          <label for="f-search">Search Book Title</label>
+          <input id="f-search" type="text" placeholder="e.g., Attic, Sapiens, Music, History..." />
+        </div>
+        <div class="field">
+          <label for="f-cat">Category / Genre</label>
+          <select id="f-cat"><option value="ALL">All Categories</option></select>
+        </div>
+        <div class="field">
+          <label for="f-rating">Star Rating</label>
+          <select id="f-rating">
+            <option value="ALL">All Ratings</option>
+            <option value="5">5 Stars</option>
+            <option value="4">4+ Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="LOW">Low Rated (1–2 Stars)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-maxprice">Max Price: <span id="f-maxprice-val">£60.00</span></label>
+          <input id="f-maxprice" type="range" min="10" max="60" step="0.5" value="60" />
+        </div>
+      </div>
+
+      <p class="card-sub" id="explorer-count" style="font-weight:600; color:#0f172a;">Showing 0 records</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Price (£)</th>
+              <th>Rating</th>
+              <th>Stock</th>
+              <th>UPC</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="explorer-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pipeline Architecture -->
+    <section id="pipeline" class="card">
+      <h3>⚙️ Data Engineering &amp; Scraping Architecture</h3>
+      <p class="card-sub">Modular Python ETL workflow built with Requests, BeautifulSoup4, Pandas, SQLite3, Plotly, and Streamlit (44 automated tests).</p>
+      <div class="pipeline">
+        <div class="step-box">
+          <div class="step-num">Step 1 • Extract</div>
+          <div class="step-title">HTTP &amp; HTML Parsing</div>
+          <p class="step-desc">Resilient session pooling, retries, and BeautifulSoup CSS selectors extract titles, prices, ratings, and details.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 2 • Paginate</div>
+          <div class="step-title">Dynamic Discovery</div>
+          <p class="step-desc">Parses <code>ul.pager</code> links and resolves relative URLs via <code>urljoin()</code> without hardcoding page counts.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 3 • Transform</div>
+          <div class="step-title">Cleaning &amp; Validation</div>
+          <p class="step-desc">Strips currency symbols, maps word ratings to 1–5 integers, unescapes HTML, and deduplicates by canonical URL.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 4 • Load</div>
+          <div class="step-title">SQLite &amp; CSV Export</div>
+          <p class="step-desc">Idempotent <code>ON CONFLICT</code> upserts into indexed SQLite tables with scrape audit logs and CSV artifacts.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 5 • Analyze</div>
+          <div class="step-title">BI &amp; Live Control</div>
+          <p class="step-desc">Computes descriptive stats, price tiers, category benchmarks, and runs live scrapes from Streamlit Cloud.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      BookScope • CodeAlpha Data Analytics Internship (Task 1: Web Scraping) •
+      <a href="https://github.com/dishasatam/CodeAlpha_BookScope" target="_blank" rel="noopener">GitHub Repository</a> •
+      <a href="https://dishasatam-codealpha-bookscope-app-edarmv.streamlit.app/" target="_blank" rel="noopener">Live Streamlit App</a>
+    </footer>
+  </main>
+
+  <script>
+    // RFC-4180 compliant CSV parser handling quoted fields, embedded commas, and newlines
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let val = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(val);
+            val = "";
+          } else if (ch === '\r' && next === '\n') {
+            row.push(val);
+            rows.push(row);
+            row = [];
+            val = "";
+            i++;
+          } else if (ch === '\n') {
+            row.push(val);
+            rows.push(row);
+            row = [];
+            val = "";
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || row.length > 0) {
+        row.push(val);
+        rows.push(row);
+      }
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.trim());
+      return rows.slice(1).filter(r => r.length >= headers.length).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = r[idx]; });
+        return obj;
+      });
+    }
+
+    const quantile = (sorted, q) => {
+      if (!sorted.length) return 0;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] !== undefined
+        ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+        : sorted[base];
+    };
+
+    function calcStats(arr) {
+      const nums = arr.filter(n => Number.isFinite(n)).sort((a, b) => a - b);
+      const n = nums.length;
+      if (!n) return { count: 0, mean: 0, std: 0, min: 0, q1: 0, median: 0, q3: 0, max: 0 };
+      const mean = nums.reduce((s, x) => s + x, 0) / n;
+      const variance = n > 1 ? nums.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1) : 0;
+      return {
+        count: n,
+        mean,
+        std: Math.sqrt(variance),
+        min: nums[0],
+        q1: quantile(nums, 0.25),
+        median: quantile(nums, 0.50),
+        q3: quantile(nums, 0.75),
+        max: nums[n - 1]
+      };
+    }
+
+    function makeLayout(overrides = {}) {
+      return {
+        font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#334155' },
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        margin: { l: 55, r: 24, t: 20, b: 48, ...(overrides.margin || {}) },
+        xaxis: { gridcolor: '#f1f5f9', zeroline: false, ...(overrides.xaxis || {}) },
+        yaxis: { gridcolor: '#f1f5f9', zeroline: false, ...(overrides.yaxis || {}) },
+        ...Object.fromEntries(Object.entries(overrides).filter(([k]) => !['margin', 'xaxis', 'yaxis'].includes(k)))
+      };
+    }
+    const plotConfig = { responsive: true, displayModeBar: false };
+
+    let allBooks = [];
+
+    function renderExplorer() {
+      const q = document.getElementById('f-search').value.trim().toLowerCase();
+      const cat = document.getElementById('f-cat').value;
+      const ratingFilter = document.getElementById('f-rating').value;
+      const maxP = parseFloat(document.getElementById('f-maxprice').value);
+      document.getElementById('f-maxprice-val').textContent = `£${maxP.toFixed(2)}`;
+
+      const filtered = allBooks.filter(b => {
+        if (q && !b.title.toLowerCase().includes(q)) return false;
+        if (cat !== 'ALL' && b.category !== cat) return false;
+        if (ratingFilter === '5' && b.star_rating !== 5) return false;
+        if (ratingFilter === '4' && b.star_rating < 4) return false;
+        if (ratingFilter === '3' && b.star_rating !== 3) return false;
+        if (ratingFilter === 'LOW' && b.star_rating > 2) return false;
+        if (b.price > maxP) return false;
+        return true;
+      });
+
+      document.getElementById('explorer-count').textContent = `Showing ${filtered.length} of ${allBooks.length} cleaned books`;
+      const tbody = document.getElementById('explorer-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:1.5rem;">No books match your filters. Try adjusting your search or max price.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => `
+        <tr>
+          <td><strong>${escapeHtml(b.title)}</strong></td>
+          <td><span class="pill">${escapeHtml(b.category)}</span></td>
+          <td>£${b.price.toFixed(2)}</td>
+          <td>${'⭐'.repeat(b.star_rating || 0)} (${b.star_rating || 0})</td>
+          <td><span class="pill pill-stock">${escapeHtml(b.availability)} (${b.stock_quantity || 0})</span></td>
+          <td><code>${escapeHtml(b.upc || 'N/A')}</code></td>
+          <td><a href="${escapeHtml(b.product_url)}" target="_blank" rel="noopener">View</a></td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function initDashboard() {
+      try {
+        const resp = await fetch('data/processed/books_cleaned.csv');
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} loading CSV`);
+        const csvText = await resp.text();
+        const rawRows = parseCSV(csvText);
+
+        allBooks = rawRows.map(r => ({
+          ...r,
+          price: parseFloat(r.price) || 0,
+          star_rating: parseInt(r.star_rating, 10) || 0,
+          stock_quantity: parseInt(r.stock_quantity, 10) || 0,
+          in_stock: String(r.in_stock).toLowerCase() === 'true'
+        }));
+
+        if (!allBooks.length) throw new Error('Dataset is empty.');
+
+        // Snapshot time
+        const tsList = allBooks.map(b => b.scraped_at).filter(Boolean).sort();
+        const latestTs = tsList.length ? tsList[tsList.length - 1].slice(0, 16).replace('T', ' ') + ' UTC' : 'Verified snapshot';
+        document.getElementById('snapshot-label').textContent = `${allBooks.length} books • ${latestTs}`;
+
+        // Compute KPIs
+        const prices = allBooks.map(b => b.price);
+        const ratings = allBooks.map(b => b.star_rating);
+        const stocks = allBooks.map(b => b.stock_quantity);
+        const pStats = calcStats(prices);
+        const rStats = calcStats(ratings);
+        const sStats = calcStats(stocks);
+
+        const categoriesMap = {};
+        allBooks.forEach(b => {
+          if (!categoriesMap[b.category]) categoriesMap[b.category] = { count: 0, priceSum: 0, ratingSum: 0 };
+          categoriesMap[b.category].count += 1;
+          categoriesMap[b.category].priceSum += b.price;
+          categoriesMap[b.category].ratingSum += b.star_rating;
+        });
+
+        const catArray = Object.entries(categoriesMap).map(([cat, v]) => ({
+          category: cat,
+          count: v.count,
+          avg_price: v.priceSum / v.count,
+          avg_rating: v.ratingSum / v.count
+        })).sort((a, b) => b.count - a.count);
+
+        const totalUnits = stocks.reduce((s, x) => s + x, 0);
+        const inStockBooks = allBooks.filter(b => b.in_stock).length;
+        const inventoryValue = allBooks.reduce((s, b) => s + (b.price * b.stock_quantity), 0);
+
+        document.getElementById('kpi-books').textContent = allBooks.length.toLocaleString();
+        document.getElementById('kpi-cats').textContent = catArray.length.toLocaleString();
+        document.getElementById('kpi-price').textContent = `£${pStats.mean.toFixed(2)} / £${pStats.median.toFixed(2)}`;
+        document.getElementById('kpi-price-range').textContent = `Range: £${pStats.min.toFixed(2)} – £${pStats.max.toFixed(2)}`;
+        document.getElementById('kpi-rating').textContent = `⭐ ${rStats.mean.toFixed(2)} / 5`;
+        document.getElementById('kpi-units').textContent = totalUnits.toLocaleString();
+        document.getElementById('kpi-avail-pct').textContent = `${inStockBooks}/${allBooks.length} titles in stock`;
+        document.getElementById('kpi-value').textContent = `£${inventoryValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+        // Price Tiers
+        const tiers = [
+          { name: 'Budget (< £20)', books: allBooks.filter(b => b.price < 20) },
+          { name: 'Mid-Range (£20–£40)', books: allBooks.filter(b => b.price >= 20 && b.price <= 40) },
+          { name: 'Premium (> £40)', books: allBooks.filter(b => b.price > 40) }
+        ];
+        const dominantTier = [...tiers].sort((a, b) => b.books.length - a.books.length)[0];
+
+        // Rating vs Price comparison
+        const highBooks = allBooks.filter(b => b.star_rating >= 4);
+        const lowBooks = allBooks.filter(b => b.star_rating <= 2);
+        const highAvg = highBooks.length ? highBooks.reduce((s, b) => s + b.price, 0) / highBooks.length : 0;
+        const lowAvg = lowBooks.length ? lowBooks.reduce((s, b) => s + b.price, 0) / lowBooks.length : 0;
+        const diff = highAvg - lowAvg;
+
+        document.getElementById('insights-list').innerHTML = `
+          <li><strong>Price Dispersion:</strong> Mean price is <strong>£${pStats.mean.toFixed(2)}</strong> (median <strong>£${pStats.median.toFixed(2)}</strong>, SD <strong>£${pStats.std.toFixed(2)}</strong>), with middle 50% IQR between <strong>£${pStats.q1.toFixed(2)}–£${pStats.q3.toFixed(2)}</strong>.</li>
+          <li><strong>Dominant Price Tier:</strong> <strong>${dominantTier.name}</strong> represents <strong>${((dominantTier.books.length / allBooks.length) * 100).toFixed(1)}%</strong> of the catalog (${dominantTier.books.length} books).</li>
+          <li><strong>Top Category Supply:</strong> <strong>${escapeHtml(catArray[0].category)}</strong> leads volume with <strong>${catArray[0].count}</strong> titles averaging <strong>£${catArray[0].avg_price.toFixed(2)}</strong>.</li>
+          <li><strong>Price vs. Rating Signal:</strong> 4–5⭐ titles average <strong>£${highAvg.toFixed(2)}</strong>, which is <strong>£${Math.abs(diff).toFixed(2)} ${diff >= 0 ? 'higher' : 'lower'}</strong> than 1–2⭐ titles (<strong>£${lowAvg.toFixed(2)}</strong>).</li>
+        `;
+
+        // Chart 1: Top 12 Categories
+        const top12 = catArray.slice(0, 12).reverse();
+        const maxCatCount = Math.max(...top12.map(c => c.count), 1);
+        Plotly.newPlot('chart-categories', [{
+          type: 'bar',
+          orientation: 'h',
+          x: top12.map(c => c.count),
+          y: top12.map(c => c.category),
+          text: top12.map(c => c.count),
+          textposition: 'outside',
+          marker: { color: top12.map(c => c.avg_price), colorscale: 'Tealgrn', showscale: true, colorbar: { title: 'Avg £' } },
+          hovertemplate: '%{y}<br>Books: %{x}<br>Avg Price: £%{marker.color:.2f}<extra></extra>'
+        }], makeLayout({
+          margin: { l: 135, r: 35, t: 12, b: 40 },
+          xaxis: { title: 'Books', range: [0, maxCatCount * 1.18] }
+        }), plotConfig);
+
+        // Chart 2: Price Tiers
+        const maxTierCount = Math.max(...tiers.map(t => t.books.length), 1);
+        Plotly.newPlot('chart-tiers', [{
+          type: 'bar',
+          x: tiers.map(t => t.name),
+          y: tiers.map(t => t.books.length),
+          text: tiers.map(t => `${t.books.length} (${((t.books.length / allBooks.length) * 100).toFixed(1)}%)`),
+          textposition: 'outside',
+          marker: { color: ['#10b981', '#3b82f6', '#8b5cf6'] }
+        }], makeLayout({
+          margin: { l: 55, r: 20, t: 20, b: 45 },
+          yaxis: { title: 'Books', range: [0, maxTierCount * 1.2] }
+        }), plotConfig);
+
+        // Chart 3: Histogram
+        Plotly.newPlot('chart-hist', [{
+          type: 'histogram',
+          x: prices,
+          nbinsx: 20,
+          marker: { color: '#2563eb', line: { color: '#ffffff', width: 1 } }
+        }], makeLayout({
+          margin: { l: 55, r: 20, t: 15, b: 48 },
+          xaxis: { title: 'Book Price (£)' },
+          yaxis: { title: 'Book Count' }
+        }), plotConfig);
+
+        // Chart 4: Ratings & Avg Price
+        const starLevels = [1, 2, 3, 4, 5];
+        const starCounts = starLevels.map(s => allBooks.filter(b => b.star_rating === s).length);
+        const starAvgPrice = starLevels.map(s => {
+          const sub = allBooks.filter(b => b.star_rating === s);
+          return sub.length ? sub.reduce((a, b) => a + b.price, 0) / sub.length : 0;
+        });
+        Plotly.newPlot('chart-ratings', [
+          {
+            type: 'bar',
+            name: 'Book Count',
+            x: starLevels.map(s => `${s} ⭐`),
+            y: starCounts,
+            marker: { color: '#f59e0b' }
+          },
+          {
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'Avg Price (£)',
+            x: starLevels.map(s => `${s} ⭐`),
+            y: starAvgPrice,
+            yaxis: 'y2',
+            line: { color: '#2563eb', width: 3 },
+            marker: { size: 8 }
+          }
+        ], makeLayout({
+          margin: { l: 55, r: 65, t: 30, b: 42 },
+          yaxis: { title: 'Books', range: [0, Math.max(...starCounts, 1) * 1.2] },
+          yaxis2: {
+            title: { text: 'Avg Price (£)', standoff: 10 },
+            overlaying: 'y',
+            side: 'right',
+            showgrid: false,
+            tickprefix: '£',
+            tickformat: '.0f',
+            range: [0, Math.max(...starAvgPrice, 10) * 1.25]
+          },
+          legend: { orientation: 'h', y: 1.15 }
+        }), plotConfig);
+
+        // Chart 5: Category Positioning Scatter
+        Plotly.newPlot('chart-scatter', [{
+          type: 'scatter',
+          mode: 'markers',
+          x: catArray.map(c => Number(c.avg_price.toFixed(2))),
+          y: catArray.map(c => Number(c.avg_rating.toFixed(2))),
+          text: catArray.map(c => `${c.category} (${c.count} books)`),
+          marker: {
+            size: catArray.map(c => Math.max(10, Math.sqrt(c.count) * 8)),
+            color: catArray.map(c => c.count),
+            colorscale: 'Viridis',
+            opacity: 0.85,
+            line: { color: '#ffffff', width: 1 }
+          },
+          hovertemplate: '%{text}<br>Avg Price: £%{x:.2f}<br>Avg Rating: %{y:.2f} ⭐<extra></extra>'
+        }], makeLayout({
+          margin: { l: 60, r: 24, t: 15, b: 50 },
+          xaxis: { title: 'Average Category Price (£)', tickprefix: '£' },
+          yaxis: { title: { text: 'Average Star Rating (1–5)', standoff: 10 }, tickformat: '.1f', range: [0.5, 5.5] }
+        }), plotConfig);
+
+        // Chart 6: Top 10 Expensive Books
+        const topExp = [...allBooks].sort((a, b) => b.price - a.price).slice(0, 10).reverse();
+        const maxExp = Math.max(...topExp.map(b => b.price), 1);
+        Plotly.newPlot('chart-expensive', [{
+          type: 'bar',
+          orientation: 'h',
+          x: topExp.map(b => b.price),
+          y: topExp.map(b => b.title.length > 30 ? b.title.slice(0, 30) + '…' : b.title),
+          text: topExp.map(b => `£${b.price.toFixed(2)}`),
+          textposition: 'outside',
+          marker: { color: topExp.map(b => b.price), colorscale: 'Reds' },
+          hovertemplate: '%{y}<br>Price: £%{x:.2f}<extra></extra>'
+        }], makeLayout({
+          margin: { l: 195, r: 65, t: 10, b: 40 },
+          xaxis: { title: 'Price (£)', range: [0, maxExp * 1.2] }
+        }), plotConfig);
+
+        // Descriptive Stats Table
+        const statsRows = [
+          ['Price (£)', pStats],
+          ['Star Rating (1–5)', rStats],
+          ['Stock Units', sStats]
+        ];
+        document.getElementById('stats-tbody').innerHTML = statsRows.map(([label, st]) => `
+          <tr>
+            <td><strong>${label}</strong></td>
+            <td>${st.count}</td>
+            <td>${st.mean.toFixed(2)}</td>
+            <td>${st.std.toFixed(2)}</td>
+            <td>${st.min.toFixed(2)}</td>
+            <td>${st.q1.toFixed(2)}</td>
+            <td><strong>${st.median.toFixed(2)}</strong></td>
+            <td>${st.q3.toFixed(2)}</td>
+            <td>${st.max.toFixed(2)}</td>
+          </tr>
+        `).join('');
+
+        // Populate Category Filter & Price Slider
+        const catSelect = document.getElementById('f-cat');
+        catArray.map(c => c.category).sort().forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          catSelect.appendChild(opt);
+        });
+
+        const slider = document.getElementById('f-maxprice');
+        const maxRounded = Math.ceil(pStats.max);
+        slider.min = Math.floor(pStats.min);
+        slider.max = maxRounded;
+        slider.value = maxRounded;
+
+        ['f-search', 'f-cat', 'f-rating', 'f-maxprice'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderExplorer);
+        });
+        renderExplorer();
+      } catch (err) {
+        const box = document.getElementById('load-error');
+        box.style.display = 'block';
+        box.textContent = `Could not load dataset (${err.message}). If opening locally from file://, serve over HTTP or open the live Streamlit app.`;
+      }
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
